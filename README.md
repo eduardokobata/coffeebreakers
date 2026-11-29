@@ -100,7 +100,7 @@ Nada precisa ser instalado no host além do Docker. Node e Python rodam só dent
 | `GET /api/grafo/cobertura` | logado | Regra de cobertura (≥ 3 níveis de dificuldade por nó) |
 | `GET /api/alunos/{id}/progresso` | o aluno, o responsável e professores das turmas dele | Camada pessoal: domínio, estado de cada nó e domínio por capítulo. **Exige consentimento** |
 | `GET/POST /api/responsavel/filhos`, `POST/DELETE /api/responsavel/filhos/{id}/consentimento` | responsável | Cria a conta da criança sob a sua; dá ou revoga consentimento (revogar retira a criança das turmas) |
-| `GET/PUT/DELETE /api/responsavel/filhos/{id}/whatsapp`, `POST …/whatsapp/pareamento` | responsável | Consulta, cadastra ou desvincula o número da criança; gera código temporário de pareamento após consentimento. A confirmação pelo bot entra no próximo marco. |
+| `GET/PUT/DELETE /api/responsavel/filhos/{id}/whatsapp`, `POST …/whatsapp/pareamento` | responsável | Consulta, cadastra ou desvincula o número da criança; gera código temporário após consentimento. A criança confirma pelo bot com `VINCULAR <código>`. |
 | `GET/POST /api/admin/turmas`, `POST /api/admin/turmas/{id}/alunos`, `DELETE …/alunos/{aluno}` | admin da escola | Monta as turmas por e-mail do aluno; bloqueia sem consentimento (403) e acima de 20 (409) |
 | `GET /api/professor/turmas` | professor | Suas turmas |
 
@@ -419,12 +419,12 @@ frontend/src/         React: pages/aluno (Início, Trilhas, Nó, Estudar, Nivela
   - O mapeamento de Língua Portuguesa está marcado como "a validar".
   - Tudo isso precisa de validação por educadores.
 - **Infraestrutura.**
-  - Não há migrações: o esquema é criado com `create_all`, e mudanças de modelo exigem `make seed`.
+  - As migrações são incrementais e leves, executadas junto com `create_all`; para produção será necessário adotar uma ferramenta de migração versionada.
   - A autenticação é de demonstração (token opaco, senha única `demo123` no seed).
   - O fuso é fixo (Brasília) para sequências e relatórios.
 - **Pendências do design:**
   - privacidade e conformidade completas (os termos são de demonstração; precisa de revisão jurídica: LGPD art. 14 e ECA Digital);
-  - integração técnica com WhatsApp/Evolution API, conforme o [contrato de produto](docs/contrato-produto-whatsapp.md);
+  - validação manual da integração WhatsApp/Evolution API com QR Code, túnel HTTPS e conta sintética, conforme o [contrato de produto](docs/contrato-produto-whatsapp.md);
   - modo offline;
   - tutor por conversa (apenas o ponto de entrada existe);
   - esquecimento no BKT;

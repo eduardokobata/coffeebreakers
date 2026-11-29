@@ -1,8 +1,8 @@
 """Vínculo entre aluno e canal WhatsApp.
 
 O telefone só é registrado pelo responsável e o código de pareamento nunca é
-guardado em texto puro. A confirmação do código será chamada pelo webhook na
-próxima etapa da integração.
+guardado em texto puro. O webhook da Evolution confirma o código e vincula o
+JID somente quando o consentimento está ativo.
 """
 
 from datetime import datetime

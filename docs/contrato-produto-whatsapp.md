@@ -2,7 +2,7 @@
 
 **Status:** aprovado para a PoC · **Data:** 29 de novembro de 2026
 
-Este documento substitui, para esta PoC, a hipótese anterior de que o WhatsApp enviaria somente relatórios e lembretes. Ele define o produto antes da implementação da integração com a Evolution API.
+Este documento substitui, para esta PoC, a hipótese anterior de que o WhatsApp enviaria somente relatórios e lembretes. Ele define o produto e o escopo da integração com a Evolution API.
 
 ## Decisão central
 
@@ -83,6 +83,6 @@ Este contrato não substitui a revisão jurídica de privacidade e conformidade 
 - Reproduzir interfaces gráficas dos minijogos dentro do chat.
 - Uso em produção com o número pessoal: ele é aceitável para a demo do hackathon; a estratégia de produção será definida separadamente.
 
-## Próxima etapa técnica
+## Implementação técnica
 
-A implementação começará por infraestrutura e pareamento: configurar uma instância Evolution API, receber webhook de mensagens, validar o pareamento e registrar o contato. Nenhuma regra pedagógica será duplicada no adaptador de WhatsApp.
+A PoC usa uma instância Evolution API isolada em Docker, com PostgreSQL e Redis próprios. O webhook recebe `MESSAGES_UPSERT`, valida segredo, instância, consentimento e vínculo antes de acionar o adaptador conversacional. Nenhuma regra pedagógica é duplicada no adaptador de WhatsApp.

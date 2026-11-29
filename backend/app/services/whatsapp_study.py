@@ -52,10 +52,13 @@ def status(db: Session, student_id: str) -> str:
 
 def next_message(db: Session, student_id: str) -> str:
     row = _conversation(db, student_id)
-    if row.question_id and row.context and row.phase != "pausado":
+    if row.question_id and row.context:
         from app.models import Question
         question = db.get(Question, row.question_id)
         if question:
+            # PARAR não descarta a atividade: COMEÇAR volta exatamente à mesma questão.
+            row.phase = row.context
+            db.commit()
             return _render({"stem": question.stem, "options": question.options})
     activity = seletor.next_activity(db, student_id, multiple_choice_only=True)
     if activity["kind"] == "nivelamento_pendente":

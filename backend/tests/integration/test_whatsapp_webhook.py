@@ -1,6 +1,7 @@
 from app.config import get_settings
-from app.models import WhatsAppConversation, WhatsAppInboundMessage, WhatsAppOutboundMessage
+from app.models import Question, WhatsAppConversation, WhatsAppInboundMessage, WhatsAppOutboundMessage
 from app.services import whatsapp_pairing
+from app.services import whatsapp_study
 from app.whatsapp.evolution import set_client
 from app.api.whatsapp import _answer, evolution_webhook
 
@@ -57,3 +58,17 @@ def test_webhook_ignores_contact_after_consent_revocation(db_session):
     result = _answer(db_session, "revoked-1", "5591988887777@s.whatsapp.net", "COMEÇAR")
     assert result == (None, None, "ignorado")
     assert db_session.get(WhatsAppInboundMessage, "revoked-1") is None
+
+
+def test_start_resumes_the_same_question_after_pause(db_session):
+    question = db_session.get(Question, "EF06MA01-q3")
+    conversation = WhatsAppConversation(
+        student_id="aluno-lucas", question_id=question.id, context="estudo", phase="pausado",
+    )
+    db_session.add(conversation)
+    db_session.commit()
+
+    reply = whatsapp_study.next_message(db_session, "aluno-lucas")
+
+    assert question.stem in reply
+    assert db_session.get(WhatsAppConversation, "aluno-lucas").phase == "estudo"
