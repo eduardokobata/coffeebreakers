@@ -116,3 +116,14 @@ def test_factory_falls_back_to_mock_without_credentials(monkeypatch):
         assert isinstance(llm.get_provider(), AnthropicProvider)
     finally:
         llm.set_provider(None)
+
+
+def test_question_generation_uses_structured_output():
+    data = {"questions": [{"stem": "Quanto é 1/4 + 2/4?", "kind": "numerica", "options": [], "answer": "3/4",
+                           "solution": "1/4 + 2/4 = 3/4. Resposta: 3/4", "difficulty": 2}]}
+    p, calls = provider(reply(json.dumps(data)))
+    drafts = p.generate_questions(NODE, 1, 2, [])
+    assert [(d.kind, d.answer, d.difficulty) for d in drafts] == [("numerica", "3/4", 2)]
+    call = calls.calls[0]
+    assert call["output_config"]["format"]["schema"]["required"] == ["questions"]
+    assert "nível 2" in call["messages"][0]["content"]

@@ -7,7 +7,8 @@ from app.auth import require_role
 from app.db import get_db
 from app.models import User
 from app.models.accounts import Role
-from app.services import review_service
+from app.services import question_generation, review_service
+from app.services.question_generation import GenerationError, GenerationUnavailable
 from app.services.review_service import ReviewError
 
 router = APIRouter(prefix="/api/revisao", tags=["revisão de conteúdo (educadores)"])
@@ -23,11 +24,20 @@ class DecisionIn(BaseModel):
     justificativa: str | None = None
 
 
+class GenerateQuestionsIn(BaseModel):
+    no: str
+    quantidade: int = 3
+    dificuldade: int | None = None
+
+
 def _run(fn, *args):
     try:
         return fn(*args)
-    except ReviewError as exc:
+    except (ReviewError, GenerationError) as exc:
         raise HTTPException(422, detail={"code": "revisao_invalida", "message": str(exc)}) from exc
+    except GenerationUnavailable as exc:
+        raise HTTPException(503, detail={"code": "llm_indisponivel",
+                                         "message": f"O provedor de IA não respondeu: {exc}. Tente de novo."}) from exc
 
 
 @router.get("/fila")
@@ -54,6 +64,26 @@ def resolve(flag_id: str, body: NoteIn, user: User = Depends(reviewer_only), db:
 @router.post("/questoes/{question_id}/suspender")
 def suspend(question_id: str, body: NoteIn, user: User = Depends(reviewer_only), db: Session = Depends(get_db)) -> dict:
     return _run(review_service.suspend_question, db, user, question_id, body.justificativa)
+
+
+@router.post("/questoes/gerar")
+def generate_questions(body: GenerateQuestionsIn, user: User = Depends(reviewer_only),
+                       db: Session = Depends(get_db)) -> dict:
+    """Rascunhos de questões pelo LLM. Passam pela verificação por código e esperam a decisão do educador."""
+    return _run(question_generation.generate, db, user, body.no, body.quantidade, body.dificuldade)
+
+
+@router.get("/questoes/geradas")
+def generated_questions(status: str | None = None, user: User = Depends(reviewer_only),
+                        db: Session = Depends(get_db)) -> list[dict]:
+    return _run(question_generation.list_generated, db, status)
+
+
+@router.post("/questoes/geradas/{question_id}/decidir")
+def decide_generated(question_id: str, body: DecisionIn, user: User = Depends(reviewer_only),
+                     db: Session = Depends(get_db)) -> dict:
+    """Aprovar coloca a questão no banco (status "aprovado"); rejeitar exige justificativa."""
+    return _run(question_generation.decide, db, user, question_id, body.status, body.justificativa)
 
 
 @router.post("/minijogos/{variant_id}/decidir")

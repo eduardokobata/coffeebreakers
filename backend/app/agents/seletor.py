@@ -100,8 +100,8 @@ def next_activity(db: Session, student_id: str, node_id: str | None = None) -> d
 def answer(db: Session, student_id: str, question_id: str, response: str, context: str) -> dict:
     access.require_consent(db, student_id)
     question = db.get(Question, question_id)
-    if question is None:
-        raise NotFound("questão não encontrada")
+    if question is None or question.status in ("em_revisao", "reprovada_verificacao", "rejeitada"):
+        raise NotFound("questão não encontrada")  # rascunhos gerados nunca são corrigidos para aluno
     tagged = {s.node_id for s in question.skills}
     correct = is_correct(question.kind, question.answer, response)
     before = learning.evaluations(db, student_id)

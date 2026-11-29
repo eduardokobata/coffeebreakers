@@ -7,12 +7,23 @@ que um provedor real.
 import re
 import unicodedata
 
-from app.llm.base import DraftItem, LinkProposal, NodeContext
+from app.llm.base import DraftItem, LinkProposal, NodeContext, QuestionDraft
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 _QUESTION = re.compile(r"^\s*(\d{1,2})\s*[.)-]\s*(.+)$")
 _OPTION = re.compile(r"^\s*([a-eA-E])\s*[).-]\s*(.+)$")
 MAX_LINK_PROPOSALS = 6
+
+# Rascunhos do mock: perguntas sobre os termos do corpus do nó, com distratores da outra disciplina.
+_QUESTION_TEMPLATES = (
+    "Qual destes termos está ligado à habilidade “{title}”?",
+    "Ao estudar “{title}”, qual destas palavras-chave você vai usar?",
+    "Qual termo abaixo faz parte do vocabulário de “{title}”?",
+)
+_DISTRACTORS = {
+    "matematica": ("metáfora", "sujeito oculto", "parágrafo", "rima", "narrador"),
+    "lingua_portuguesa": ("denominador", "equação", "ângulo reto", "porcentagem", "perímetro"),
+}
 
 
 class MockProvider:
@@ -74,3 +85,26 @@ class MockProvider:
                     ))
         out.sort(key=lambda p: (p.dependent, p.prerequisite))
         return out[:MAX_LINK_PROPOSALS]
+
+    def generate_questions(self, node: NodeContext, count: int, difficulty: int | None,
+                           examples: list[str]) -> list[QuestionDraft]:
+        """Determinístico: varia modelo de enunciado e termo correto a partir do que já existe no banco."""
+        terms = [t for t in dict.fromkeys(node.terms) if t]
+        if not terms:
+            return []
+        pool = [d for d in _DISTRACTORS.get(node.discipline, _DISTRACTORS["matematica"]) if d not in terms]
+        offset = len(examples)
+        out = []
+        for i in range(count):
+            k = offset + i
+            correct = terms[k % len(terms)]
+            distractors = [pool[(k + j) % len(pool)] for j in range(3)]
+            options = distractors[:]
+            options.insert(k % 4, correct)
+            out.append(QuestionDraft(
+                stem=_QUESTION_TEMPLATES[k % len(_QUESTION_TEMPLATES)].format(title=node.title),
+                kind="multipla_escolha", options=tuple(options), answer=correct,
+                solution=f"“{correct}” é um dos termos do texto aprovado de “{node.title}”. Resposta: {correct}",
+                difficulty=difficulty or 2,
+            ))
+        return out

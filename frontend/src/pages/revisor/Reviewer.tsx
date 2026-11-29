@@ -4,10 +4,20 @@ import { api, ApiError } from "../../api";
 import { TrustLabel } from "../../components/content";
 import { Button, Card, CodeBadge, ErrorBox, MasteryBar, Spinner } from "../../components/ui";
 import { useApi } from "../../hooks";
-import type { ContentPackage, EngagementMetrics, GraphProposal, ReviewFlag, ReviewQueue } from "../../types";
+import type {
+  ContentPackage,
+  EngagementMetrics,
+  GeneratedQuestion,
+  GeneratedQuestionStatus,
+  GenerationResult,
+  GraphProposal,
+  ReviewFlag,
+  ReviewQueue,
+} from "../../types";
 
 const TABS = [
   { id: "fila", label: "Fila" },
+  { id: "questoes", label: "Questões" },
   { id: "pacotes", label: "Pacotes" },
   { id: "propostas", label: "Vínculos" },
   { id: "metricas", label: "Métricas" },
@@ -156,6 +166,156 @@ function Queue() {
           ))}
         </>
       )}
+    </div>
+  );
+}
+
+const GEN_STATUS: Record<GeneratedQuestionStatus, { label: string; cls: string }> = {
+  em_revisao: { label: "Em revisão", cls: "bg-amber-50 text-amber-900" },
+  reprovada_verificacao: { label: "Reprovada na verificação", cls: "bg-red-50 text-red-900" },
+  aprovado: { label: "✓ Aprovada (no banco)", cls: "bg-green-50 text-green-900" },
+  rejeitada: { label: "✗ Rejeitada", cls: "bg-slate-100 text-slate-700" },
+};
+
+function GeneratedCard({ q, onDecide }: { q: GeneratedQuestion; onDecide: (status: string, note?: string) => Promise<void> }) {
+  const st = GEN_STATUS[q.status];
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center gap-2">
+        <CodeBadge code={q.node.id} />
+        <span className="text-sm font-medium">{q.node.title}</span>
+        <span className={`rounded-full px-2 py-0.5 text-xs ${st.cls}`}>{st.label}</span>
+        <span className="text-xs text-slate-500">
+          · nível {q.difficulty} · {q.kind === "numerica" ? "numérica" : "múltipla escolha"} · {q.generated_by}
+        </span>
+      </div>
+      <p className="mt-2 text-sm leading-relaxed text-slate-900">{q.stem}</p>
+      {q.options && (
+        <ul className="mt-2 space-y-1 text-sm">
+          {q.options.map((o) => (
+            <li
+              key={o}
+              className={`rounded-lg border px-2 py-1 ${o === q.answer ? "border-green-300 bg-green-50 font-medium" : "border-slate-200"}`}
+            >
+              {o === q.answer ? "✓ " : ""}
+              {o}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-xs text-slate-700">
+        <strong>Gabarito sugerido:</strong> {q.answer}
+      </p>
+      {q.solution && <p className="mt-1 text-xs text-slate-600">Resolução: {q.solution}</p>}
+      {q.problems.length > 0 && (
+        <ul className="mt-2 list-inside list-disc rounded-lg bg-red-50 p-2 text-xs text-red-900">
+          {q.problems.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      )}
+      {q.review_note && <p className="mt-1 text-xs text-slate-500">Nota: {q.review_note}</p>}
+      {q.can_decide && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button onClick={() => onDecide("aprovado")}>Aprovar para o banco</Button>
+          <JustifiedAction label="Rejeitar" onSubmit={(t) => onDecide("rejeitada", t)} />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function QuestionGenerator() {
+  const nodes = useApi<ContentPackage[]>("/api/revisao/pacotes");
+  const list = useApi<GeneratedQuestion[]>("/api/revisao/questoes/geradas");
+  const [node, setNode] = useState("");
+  const [count, setCount] = useState(3);
+  const [level, setLevel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if ((nodes.loading && !nodes.data) || (list.loading && !list.data)) return <Spinner />;
+  if (nodes.error || !nodes.data) return <ErrorBox message={nodes.error?.message ?? "Erro"} />;
+  const selected = node || nodes.data[0]?.node.id || "";
+  const generate = async () => {
+    setBusy(true);
+    setError(null);
+    setMsg(null);
+    try {
+      const r = await api<GenerationResult>("/api/revisao/questoes/gerar", {
+        method: "POST",
+        body: { no: selected, quantidade: count, dificuldade: level ? Number(level) : null },
+      });
+      setMsg(`${r.items.length} rascunho(s) por ${r.provider}: ${r.in_review} em revisão, ${r.auto_rejected} reprovado(s) na verificação.`);
+      await list.reload();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const decide = async (id: string, status: string, justificativa?: string) => {
+    await api(`/api/revisao/questoes/geradas/${id}/decidir`, { method: "POST", body: { status, justificativa } });
+    await list.reload();
+  };
+  const items = list.data ?? [];
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-600">
+        O LLM escreve rascunhos com gabarito sugerido. O código confere formato, contas, gabarito e repetição; só os
+        aprovados por você entram no banco e chegam aos alunos.
+      </p>
+      <Card>
+        <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+          <label className="text-sm">
+            <span className="mb-1 block text-xs text-slate-500">Habilidade</span>
+            <select
+              className="w-full rounded-lg border border-slate-300 p-2 text-sm"
+              value={selected}
+              onChange={(e) => setNode(e.target.value)}
+            >
+              {nodes.data.map((p) => (
+                <option key={p.node.id} value={p.node.id}>
+                  {p.node.id} · {p.node.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block text-xs text-slate-500">Quantidade</span>
+            <select className="rounded-lg border border-slate-300 p-2 text-sm" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block text-xs text-slate-500">Nível</span>
+            <select className="rounded-lg border border-slate-300 p-2 text-sm" value={level} onChange={(e) => setLevel(e.target.value)}>
+              <option value="">Variado</option>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <Button onClick={generate} disabled={busy || !selected}>
+            {busy ? "Gerando…" : "Gerar rascunhos"}
+          </Button>
+        </div>
+        {busy && <p className="mt-2 text-xs text-slate-500">Pode levar até 1–2 minutos se o modelo principal estiver sobrecarregado.</p>}
+        {msg && <p className="mt-2 text-sm text-slate-700">{msg}</p>}
+        {error && (
+          <div className="mt-2">
+            <ErrorBox message={error} />
+          </div>
+        )}
+      </Card>
+      {list.error && <ErrorBox message={list.error.message} />}
+      <h2 className="font-semibold">Questões geradas ({items.filter((i) => i.status === "em_revisao").length} em revisão)</h2>
+      {items.length === 0 && <p className="text-sm text-slate-600">Nenhuma questão gerada ainda.</p>}
+      {items.map((q) => (
+        <GeneratedCard key={q.id} q={q} onDecide={(status, note) => decide(q.id, status, note)} />
+      ))}
     </div>
   );
 }
@@ -358,6 +518,7 @@ export function ReviewerHome() {
         ))}
       </div>
       {tab === "fila" && <Queue />}
+      {tab === "questoes" && <QuestionGenerator />}
       {tab === "pacotes" && <Packages />}
       {tab === "propostas" && <Proposals />}
       {tab === "metricas" && <Metrics />}

@@ -8,7 +8,11 @@ from app.models.base import new_id, utcnow
 
 
 class Question(Base):
-    """Questão do banco curado. A IA escolhe questões, nunca as escreve nem as gabarita."""
+    """Questão do banco curado. Só questões com status "aprovado" vão para o aluno.
+
+    Rascunhos gerados por LLM entram como "em_revisao" (ou "reprovada_verificacao" se
+    falharem na verificação por código) e só viram "aprovado" pela decisão de um educador.
+    """
 
     __tablename__ = "questions"
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -32,6 +36,20 @@ class QuestionSkill(Base):
     node_id: Mapped[str] = mapped_column(ForeignKey("skill_nodes.id"), index=True)
     weight: Mapped[int] = mapped_column(Integer)  # 1 ou 2
     position: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class QuestionReview(Base):
+    """Origem e revisão de uma questão gerada por LLM (verificação automática + decisão do educador)."""
+
+    __tablename__ = "question_reviews"
+    question_id: Mapped[str] = mapped_column(ForeignKey("questions.id"), primary_key=True)
+    generated_by: Mapped[str] = mapped_column(String(80))
+    requested_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    problems: Mapped[list] = mapped_column(JSON, default=list)  # motivos da verificação automática
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class ContentItem(Base):

@@ -17,8 +17,12 @@ def _has_credentials() -> bool:
     return bool(s.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
+def _gemini_key() -> str:
+    return get_settings().gemini_api_key or os.environ.get("GOOGLE_API_KEY", "")
+
+
 def get_provider() -> LLMProvider:
-    """LLM_PROVIDER=mock (padrão, sem rede e sem custo) ou anthropic (precisa de credencial)."""
+    """LLM_PROVIDER=mock (padrão, sem rede e sem custo), anthropic ou gemini (precisam de credencial)."""
     global _cached
     if _override is not None:
         return _override
@@ -32,6 +36,15 @@ def get_provider() -> LLMProvider:
             _cached = AnthropicProvider(api_key=s.anthropic_api_key or None, model=s.llm_model or None)
             return _cached
         log.warning("LLM_PROVIDER=anthropic sem ANTHROPIC_API_KEY: usando o provedor mock.")
+    elif s.llm_provider == "gemini":
+        if _gemini_key():
+            from app.llm.gemini_provider import GeminiProvider
+
+            fallbacks = tuple(m.strip() for m in s.gemini_fallback_models.split(",") if m.strip())
+            _cached = GeminiProvider(api_key=_gemini_key(), model=s.llm_model or None, fallback_models=fallbacks,
+                                     timeout=s.llm_timeout_seconds)
+            return _cached
+        log.warning("LLM_PROVIDER=gemini sem GEMINI_API_KEY: usando o provedor mock.")
     elif s.llm_provider != "mock":
         log.warning("Provedor de LLM desconhecido %r: usando o provedor mock.", s.llm_provider)
     _cached = MockProvider()

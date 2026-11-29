@@ -236,6 +236,7 @@ Os jogos são **modelos** (mecânicas), nunca código gerado. Cada variação é
 | `GET /api/revisao/fila` · `POST /api/revisao/conteudo/{id}/validar` · `…/rejeitar` · `POST /api/revisao/sinalizacoes/{id}/resolver` · `POST /api/revisao/questoes/{id}/suspender` · `POST /api/revisao/minijogos/{id}/decidir` | Fila de revisão |
 | `GET /api/revisao/pacotes` · `POST /api/revisao/pacotes/{nó}/decidir` | Pacotes por nó |
 | `GET /api/revisao/propostas` · `POST /api/revisao/propostas/gerar` · `POST /api/revisao/propostas/{id}/decidir` | Mantenedor do grafo |
+| `POST /api/revisao/questoes/gerar` `{no, quantidade, dificuldade?}` · `GET /api/revisao/questoes/geradas[?status=]` · `POST /api/revisao/questoes/geradas/{id}/decidir` `{status: aprovado\|rejeitada, justificativa?}` | Rascunhos de questões gerados por LLM |
 
 ## Relatórios e provedor de LLM (marco 6)
 
@@ -261,6 +262,11 @@ Outras regras:
 
 ### Provedor de LLM
 - **`LLM_PROVIDER=mock`** (padrão): determinístico, sem rede e sem custo. Passa pelas mesmas verificações.
+- **`LLM_PROVIDER=gemini`** + `GEMINI_API_KEY`: API REST do Google AI Studio via `httpx` (sem SDK a mais).
+  - **Modelo:** `gemini-3.8-flash` por padrão (`LLM_MODEL` troca).
+  - **Reservas:** se o modelo responder 429/5xx ou passar de `LLM_TIMEOUT_SECONDS` (40 s), tenta `GEMINI_FALLBACK_MODELS` em ordem (padrão `gemini-3.5-flash,gemini-3.5-flash-lite`). O modelo que respondeu fica registrado em "gerado por".
+  - **Saídas estruturadas:** `responseJsonSchema`, com os mesmos schemas do provedor Anthropic. A chave vai no cabeçalho `x-goog-api-key`, nunca na URL.
+  - **OCR:** com `OCR_PROVIDER=gemini` (ou `llm`), a visão do modelo lê fotos e PDFs.
 - **`LLM_PROVIDER=anthropic`** + `ANTHROPIC_API_KEY`: usa o SDK oficial (`anthropic==2.13.0`).
   - **Modelo:** `claude-opus-5-5` por padrão (`LLM_MODEL` troca) e `effort` explícito por tarefa.
   - **Recusas:** fallback do servidor (`fallbacks: "default"`).
@@ -275,15 +281,29 @@ Outras regras:
   | Relatório | Texto padrão gerado por código |
   | Upload | Só o texto lido, para o professor digitar as questões |
   | Propostas | Nenhuma nova |
+  | Questões geradas | Nada é criado; a API responde 503 e o revisor tenta de novo |
 
 - **Onde entra o LLM** (o resto é código):
   - explicações, geradas uma vez por nó e variante;
   - relatórios;
   - estruturação de tarefas enviadas;
   - primeiras propostas de vínculos;
+  - rascunhos de questões para a curadoria;
   - OCR.
 
-  Nunca gera questões nem gabaritos.
+### Geração de questões por LLM (curadoria)
+O revisor (aba **Questões**) escolhe a habilidade, a quantidade (1 a `QUESTION_GEN_MAX`, padrão 5) e o nível, ou deixa o nível variado. O LLM recebe o texto aprovado, o exemplo resolvido, os termos do corpus e as questões que já existem no nó, e devolve enunciado, alternativas, **gabarito sugerido** e resolução.
+
+- **Verificação por código** (`app/domain/question_check.py`):
+  - formato: tipo, nível de 1 a 5, de 3 a 5 alternativas distintas e o gabarito exatamente igual a uma delas;
+  - o gabarito numérico tem que ser legível pelo corretor;
+  - toda conta `a op b = c` é refeita;
+  - contas diretas no enunciado ("Quanto é 5/8 − 2/8?") são recalculadas e comparadas ao gabarito;
+  - a resolução precisa chegar ao gabarito;
+  - não pode repetir uma questão do banco.
+- **Status:** quem passa na verificação fica `em_revisao`; quem falha fica `reprovada_verificacao`, com os motivos, e não pode ser aprovada.
+- **Decisão do educador:** aprovar muda o status para `aprovado`. A questão entra na seleção e na cobertura com a origem "Gerado por IA (…) e validado por educador". Rejeitar exige justificativa.
+- **Portão:** antes da aprovação nada chega ao aluno. A seleção e a cobertura só usam questões aprovadas, e a correção recusa rascunhos, mesmo com o id forjado. A origem e a revisão ficam na tabela `question_reviews`.
 
 ### Smoke test
 `make up && make smoke` percorre a API no ar:

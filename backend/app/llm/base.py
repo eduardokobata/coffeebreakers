@@ -2,7 +2,9 @@
 
 A lógica de negócio é código determinístico; o LLM só entra onde linguagem ou
 julgamento são necessários (seção 9 do design) e sempre passa por verificação
-antes de chegar a uma criança. Nunca gera questões nem gabaritos.
+antes de chegar a uma criança. Questões geradas são só RASCUNHOS para a
+curadoria: passam pela verificação por código e só entram no banco depois de
+aprovadas por um educador (nada gerado é usado com aluno antes disso).
 """
 
 from dataclasses import dataclass
@@ -28,6 +30,18 @@ class DraftItem:
     stem: str
     kind: str  # multipla_escolha | numerica
     options: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True)
+class QuestionDraft:
+    """Rascunho de questão para o banco curado. O gabarito sugerido é conferido por código e por um educador."""
+
+    stem: str
+    kind: str  # multipla_escolha | numerica
+    options: tuple[str, ...] | None
+    answer: str
+    solution: str
+    difficulty: int  # 1..5
 
 
 @dataclass(frozen=True)
@@ -58,4 +72,9 @@ class LLMProvider(Protocol):
 
     def generate_explanation(self, node: NodeContext, variant: str) -> str:
         """Explicação na variante pedida (curta | aprofundada), ancorada no texto aprovado."""
+        ...
+
+    def generate_questions(self, node: NodeContext, count: int, difficulty: int | None,
+                           examples: list[str]) -> list[QuestionDraft]:
+        """Rascunhos de questões para a habilidade (para revisão; nunca vão direto ao aluno)."""
         ...

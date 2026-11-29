@@ -1,6 +1,21 @@
 import pytest
 
+from app import llm
+from app.config import get_settings
 from app.domain.graph import Chapter, Edge, KnowledgeGraph, Node, Section
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _offline_llm():
+    """A suíte nunca chama um provedor real, mesmo com LLM_PROVIDER=gemini/anthropic no .env."""
+    settings = get_settings()
+    saved = settings.llm_provider, settings.ocr_provider
+    settings.llm_provider, settings.ocr_provider = "mock", "mock"
+    llm.set_provider(None)
+    yield
+    settings.llm_provider, settings.ocr_provider = saved
+    llm.set_provider(None)
+
 
 MA = "matematica"
 LP = "lingua_portuguesa"

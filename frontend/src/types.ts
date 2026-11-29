@@ -412,6 +412,34 @@ export interface ReviewQueue {
   counts: Record<string, number>;
 }
 
+export type GeneratedQuestionStatus = "em_revisao" | "reprovada_verificacao" | "aprovado" | "rejeitada";
+
+export interface GeneratedQuestion {
+  id: string;
+  stem: string;
+  kind: "multipla_escolha" | "numerica";
+  options: string[] | null;
+  answer: string;
+  solution: string | null;
+  difficulty: number;
+  status: GeneratedQuestionStatus;
+  source: string;
+  node: NodeRef;
+  generated_by: string;
+  problems: string[];
+  review_note: string | null;
+  created_at: string;
+  can_decide: boolean;
+}
+
+export interface GenerationResult {
+  provider: string;
+  requested: number;
+  in_review: number;
+  auto_rejected: number;
+  items: GeneratedQuestion[];
+}
+
 export interface ContentPackage {
   node: NodeRef;
   discipline: string;

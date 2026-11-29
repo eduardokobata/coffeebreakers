@@ -13,6 +13,14 @@ class Settings(BaseSettings):
     ocr_provider: str = "mock"
     anthropic_api_key: str = ""
     llm_model: str = ""
+    # Gemini (Google AI Studio): LLM_PROVIDER=gemini + GEMINI_API_KEY
+    gemini_api_key: str = ""
+    # modelos de reserva, separados por vírgula, tentados em ordem se o principal falhar ou demorar
+    gemini_fallback_models: str = "gemini-3.5-flash,gemini-3.5-flash-lite"
+    llm_timeout_seconds: float = 40.0
+
+    # Geração de rascunhos de questões (revisor): máximo por pedido
+    question_gen_max: int = 5
 
     placement_total: int = 32
     placement_quick_total: int = 10

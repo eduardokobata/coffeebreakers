@@ -63,6 +63,8 @@ def get_ocr():
     from app.llm import get_provider
 
     provider = get_provider()
-    if get_settings().ocr_provider == "anthropic" and hasattr(provider, "transcribe"):
+    # OCR_PROVIDER=llm usa a visão do provedor configurado; "anthropic"/"gemini" exigem que seja ele.
+    wanted = get_settings().ocr_provider
+    if (wanted == "llm" or wanted == provider.name) and hasattr(provider, "transcribe"):
         return LLMOcr(provider)
     return MockOcr()
