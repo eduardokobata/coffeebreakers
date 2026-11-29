@@ -15,6 +15,7 @@ def test_pairing_code_is_single_use_and_binds_only_registered_phone(api, db_sess
 
     stored = db_session.get(WhatsAppPairingToken, token.id)
     assert stored.token_hash != code
+    assert stored.guardian_id == "resp-maria"
     assert contact.status == pairing.PENDING
 
     linked = pairing.confirm_pairing(db_session, "+55 (91) 98888-7777", code, remote_jid="5591988887777@s.whatsapp.net")

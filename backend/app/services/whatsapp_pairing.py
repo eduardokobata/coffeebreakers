@@ -110,6 +110,7 @@ def issue_pairing_code(db: Session, student_id: str, ttl_minutes: int, at: datet
     code = _new_code()
     token = WhatsAppPairingToken(
         student_id=student_id,
+        guardian_id=access.get_profile(db, student_id).guardian_id,
         token_hash=_hash(code),
         created_at=now,
         expires_at=now + timedelta(minutes=ttl_minutes),

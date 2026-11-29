@@ -27,4 +27,5 @@ class WhatsAppOutboundMessage(Base):
     template: Mapped[str] = mapped_column(String(48))
     provider_message_id: Mapped[str | None] = mapped_column(String(180), nullable=True)
     status: Mapped[str] = mapped_column(String(24), default="pendente")
+    error: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

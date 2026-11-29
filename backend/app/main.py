@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.db import SessionLocal, create_schema
+from app.db import SessionLocal, migrate_schema
 from app.domain.consent import ConsentRequired, EnrollmentError, NotGuardian
 from app.domain.graph import GraphError
 from app.domain.weights import WeightError
@@ -16,7 +16,7 @@ log = logging.getLogger("app")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    create_schema()
+    migrate_schema()
     if get_settings().auto_seed:
         from app.seed.run import is_seeded, seed_all
 

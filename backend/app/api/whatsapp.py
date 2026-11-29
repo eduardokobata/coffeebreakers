@@ -71,7 +71,8 @@ def evolution_webhook(secret: str, payload: dict, db: Session = Depends(get_db))
         try:
             outgoing.provider_message_id = get_client().send_text(jid, reply)
             outgoing.status = "enviado"
-        except Exception:
+        except Exception as exc:
             outgoing.status = "falhou"
+            outgoing.error = str(exc)[:255]
         db.commit()
     return {"status": status}

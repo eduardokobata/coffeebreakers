@@ -28,6 +28,7 @@ from app.models.learning import (
 from app.models.reports import AuditLog, Report
 from app.models.whatsapp import WhatsAppContact, WhatsAppPairingToken
 from app.models.whatsapp_events import WhatsAppInboundMessage, WhatsAppOutboundMessage
+from app.models.whatsapp_conversation import WhatsAppConversation
 
 __all__ = [
     "AnswerEvent",
@@ -69,4 +70,5 @@ __all__ = [
     "WhatsAppPairingToken",
     "WhatsAppInboundMessage",
     "WhatsAppOutboundMessage",
+    "WhatsAppConversation",
 ]
