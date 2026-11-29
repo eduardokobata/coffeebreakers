@@ -37,7 +37,7 @@ def _node(db: Session, node_id: str) -> dict:
             "discipline": lg.graph.discipline_of(node_id)}
 
 
-def next_activity(db: Session, student_id: str, node_id: str | None = None) -> dict:
+def next_activity(db: Session, student_id: str, node_id: str | None = None, multiple_choice_only: bool = False) -> dict:
     access.require_consent(db, student_id)
     profile = db.get(StudentProfile, student_id)
     if profile.placement_status != "concluido":
@@ -51,7 +51,7 @@ def next_activity(db: Session, student_id: str, node_id: str | None = None) -> d
     if session and session.status == "investigando":
         probe = diagnostico.next_probe(db, session)
         if probe:
-            q = questions.pick(db, student_id, probe, PROBE_DIFFICULTY, primary_only=True)
+            q = questions.pick(db, student_id, probe, PROBE_DIFFICULTY, primary_only=True, multiple_choice_only=multiple_choice_only)
             return {
                 "kind": "sondagem", "context": "diagnostico", "node": _node(db, probe),
                 "question": questions.question_dict(db, q), "diagnosis": diagnostico.summary(db, session),
@@ -71,7 +71,7 @@ def next_activity(db: Session, student_id: str, node_id: str | None = None) -> d
             difficulty = target_difficulty(m)
             explanation = None
             banner = f"Base reforçada! Agora, de volta para “{_node(db, target)['title']}”."
-        q = questions.pick(db, student_id, step_node, difficulty, primary_only=True)
+        q = questions.pick(db, student_id, step_node, difficulty, primary_only=True, multiple_choice_only=multiple_choice_only)
         return {
             "kind": step["kind"], "context": "revisao", "node": _node(db, step_node),
             "question": questions.question_dict(db, q), "explanation": explanation,
@@ -92,7 +92,7 @@ def next_activity(db: Session, student_id: str, node_id: str | None = None) -> d
             return {"kind": "fim", "message": "Você concluiu tudo o que estava liberado. Incrível!"}
     m = learning.masteries(db, student_id)[node_id]
     target = target_difficulty(m, questions.recent_results(db, student_id, node_id))
-    q = questions.pick(db, student_id, node_id, target)
+    q = questions.pick(db, student_id, node_id, target, multiple_choice_only=multiple_choice_only)
     return {"kind": "questao", "context": "estudo", "node": _node(db, node_id),
             "question": questions.question_dict(db, q), "state": evs[node_id].state.value}
 

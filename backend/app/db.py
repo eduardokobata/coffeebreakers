@@ -77,6 +77,13 @@ def migrate_schema() -> None:
                 text("INSERT INTO schema_migrations (version) VALUES (:version)"),
                 {"version": "20261129_01_whatsapp_metadata"},
             )
+        if "20261129_02_whatsapp_game_state" not in applied:
+            _add_column_if_missing(connection, "whatsapp_conversations", "minigame_session_id", "VARCHAR(32)")
+            _add_column_if_missing(connection, "whatsapp_conversations", "game_state", "JSON")
+            connection.execute(
+                text("INSERT INTO schema_migrations (version) VALUES (:version)"),
+                {"version": "20261129_02_whatsapp_game_state"},
+            )
 
 
 def drop_schema() -> None:

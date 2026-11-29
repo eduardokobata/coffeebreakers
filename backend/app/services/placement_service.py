@@ -53,7 +53,7 @@ def start(db: Session, student_id: str, quick: bool) -> PlacementSession:
     return session
 
 
-def state(db: Session, session: PlacementSession) -> dict:
+def state(db: Session, session: PlacementSession, multiple_choice_only: bool = False) -> dict:
     pl = _domain(db, session)
     node_id = pl.next_node()
     out = {
@@ -66,13 +66,14 @@ def state(db: Session, session: PlacementSession) -> dict:
     }
     if node_id and session.status == "em_andamento":
         asked = {qid for _, qid, _ in session.answers}
-        q = questions.pick(db, session.student_id, node_id, PLACEMENT_DIFFICULTY, exclude=asked, primary_only=True)
+        q = questions.pick(db, session.student_id, node_id, PLACEMENT_DIFFICULTY, exclude=asked, primary_only=True,
+                           multiple_choice_only=multiple_choice_only)
         out["question"] = questions.question_dict(db, q)
         out["node"] = {"id": node_id, "title": graph_service.load(db).nodes[node_id].title}
     return out
 
 
-def answer(db: Session, student_id: str, question_id: str, response: str) -> dict:
+def answer(db: Session, student_id: str, question_id: str, response: str, multiple_choice_only: bool = False) -> dict:
     access.require_consent(db, student_id)
     session = current(db, student_id)
     if session is None or session.status != "em_andamento":
@@ -92,7 +93,7 @@ def answer(db: Session, student_id: str, question_id: str, response: str) -> dic
     if pl.next_node() is None:
         result["summary"] = finish(db, session, pl)
     db.commit()
-    return {**result, "state": state(db, session)}
+    return {**result, "state": state(db, session, multiple_choice_only=multiple_choice_only)}
 
 
 def finish(db: Session, session: PlacementSession, pl: Placement) -> dict:

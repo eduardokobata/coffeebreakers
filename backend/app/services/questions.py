@@ -47,11 +47,13 @@ def recent_results(db: Session, student_id: str, node_id: str, limit: int = 3) -
 
 
 def pick(db: Session, student_id: str, node_id: str, target: int, exclude: set[str] = frozenset(),
-         primary_only: bool = False) -> Question:
+         primary_only: bool = False, multiple_choice_only: bool = False) -> Question:
     """Prefere questões em que o nó é a habilidade principal; depois a mais próxima do nível alvo e inédita."""
     rows = db.scalars(
         select(Question).join(QuestionSkill).where(QuestionSkill.node_id == node_id, Question.status == "aprovado")
     ).unique().all()
+    if multiple_choice_only:
+        rows = [q for q in rows if q.kind == "multipla_escolha" and q.options]
     primary = [q for q in rows if min(q.skills, key=lambda s: s.position).node_id == node_id]
     pool = [q for q in (primary if primary_only or primary else rows) if q.id not in exclude] or primary or rows
     if not pool:

@@ -12,7 +12,7 @@ O contrato aprovado — incluindo vinculação iniciada pela criança com códig
 
 ### Webhook da Evolution API
 
-O backend já recebe o evento `MESSAGES_UPSERT` para confirmar o comando `VINCULAR <código>`. Configure `EVOLUTION_BASE_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` e um `WHATSAPP_WEBHOOK_SECRET` em `.env`; então a URL da instância deve ser `https://<domínio>/api/whatsapp/webhook/<segredo>`. Não versionar essas credenciais. O adaptador registra IDs e estados de mensagens, mas não armazena o texto bruto recebido.
+O backend recebe o evento `MESSAGES_UPSERT` para confirmar `VINCULAR <código>`, iniciar o ciclo com `COMEÇAR` e corrigir alternativas `A`–`D`/`1`–`4`. Configure `EVOLUTION_BASE_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` e um `WHATSAPP_WEBHOOK_SECRET` em `.env`; então a URL da instância deve ser `https://<domínio>/api/whatsapp/webhook/<segredo>`. Não versionar essas credenciais. O adaptador registra IDs, estado conversacional e estados de envio, mas não armazena o texto bruto recebido.
 
 ## Como rodar
 
