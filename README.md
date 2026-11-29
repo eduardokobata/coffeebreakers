@@ -4,6 +4,12 @@ Esta é a PoC do documento de design `docs.pdf`. É um app de estudo complementa
 
 > Status: **PoC completa (marcos 1 a 6)**. Os limites conhecidos estão no fim do arquivo.
 
+## Decisão de produto: WhatsApp para o aluno
+
+O próximo ciclo da PoC transfere a experiência do **aluno** para o WhatsApp: nivelamento, questões, revisão, tarefas e minijogos passam a ser conduzidos por conversa. Os painéis web permanecem para responsável, professor, administrador e revisor.
+
+O contrato aprovado — incluindo vinculação iniciada pela criança com código de uso único, número previamente informado pelo responsável, controles de consentimento e adaptação conversacional dos minijogos — está em [docs/contrato-produto-whatsapp.md](docs/contrato-produto-whatsapp.md). Esta é uma decisão de produto; a integração técnica com a Evolution API ainda será implementada nos próximos marcos.
+
 ## Como rodar
 
 Pré-requisito: Docker com Compose. Serve tanto `docker compose` (v2) quanto `docker-compose` (v1.25+); o Makefile detecta qual dos dois existe.
@@ -404,7 +410,7 @@ frontend/src/         React: pages/aluno (Início, Trilhas, Nó, Estudar, Nivela
   - O fuso é fixo (Brasília) para sequências e relatórios.
 - **Pendências do design:**
   - privacidade e conformidade completas (os termos são de demonstração; precisa de revisão jurídica: LGPD art. 14 e ECA Digital);
-  - WhatsApp;
+  - integração técnica com WhatsApp/Evolution API, conforme o [contrato de produto](docs/contrato-produto-whatsapp.md);
   - modo offline;
   - tutor por conversa (apenas o ponto de entrada existe);
   - esquecimento no BKT;
