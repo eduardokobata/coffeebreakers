@@ -1,0 +1,61 @@
+"""Interface única para tudo que usa LLM/OCR.
+
+A lógica de negócio é código determinístico; o LLM só entra onde linguagem ou
+julgamento são necessários (seção 9 do design) e sempre passa por verificação
+antes de chegar a uma criança. Nunca gera questões nem gabaritos.
+"""
+
+from dataclasses import dataclass
+from typing import Protocol
+
+
+@dataclass(frozen=True)
+class NodeContext:
+    node_id: str
+    title: str
+    description: str
+    discipline: str
+    terms: tuple[str, ...]
+    approved_text: str  # variante aprovada (base de ancoragem)
+    example: str | None = None
+    grade: int = 0
+
+
+@dataclass(frozen=True)
+class DraftItem:
+    """Questão lida de um arquivo do professor. Nunca traz gabarito: quem informa é o professor."""
+
+    stem: str
+    kind: str  # multipla_escolha | numerica
+    options: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True)
+class LinkProposal:
+    prerequisite: str
+    dependent: str
+    rationale: str
+
+
+class LLMUnavailable(RuntimeError):
+    """O provedor não respondeu (rede, limite, recusa). Quem chama usa a alternativa segura."""
+
+
+class LLMProvider(Protocol):
+    name: str
+
+    def write_report(self, facts: dict, audience: str, reference: str) -> str:
+        """Texto do relatório para o público, usando SÓ os fatos (o validador confere depois)."""
+        ...
+
+    def structure_homework(self, text: str) -> list[DraftItem]:
+        """Separa o texto do OCR em questões e alternativas (sem gabarito)."""
+        ...
+
+    def propose_links(self, nodes: list[NodeContext], existing: set[tuple[str, str]]) -> list[LinkProposal]:
+        """Primeiras propostas de vínculos de pré-requisito, para revisão de educadores."""
+        ...
+
+    def generate_explanation(self, node: NodeContext, variant: str) -> str:
+        """Explicação na variante pedida (curta | aprofundada), ancorada no texto aprovado."""
+        ...
