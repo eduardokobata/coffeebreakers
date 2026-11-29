@@ -3,6 +3,7 @@
 from sqlalchemy import func, select
 
 from app.models import AnswerEvent, Question, StudentNodeState
+from app.models import WhatsAppContact
 from app.services import learning
 from app.domain.consent import ConsentRequired
 
@@ -89,6 +90,41 @@ def test_guardian_creates_child_account_under_their_own(api):
         headers=rita,
     )
     assert dup.status_code == 409
+
+
+def test_guardian_registers_phone_then_generates_one_time_pairing_code(api, db_session):
+    maria = api.login("maria@familia.demo")
+    joao = api.login("joao@familia.demo")
+    # Sem consentimento, o canal da criança também não pode ser preparado.
+    assert api.client.put("/api/responsavel/filhos/aluno-pedro/whatsapp", json={"phone": "+55 91 98888-7777"}, headers=joao).status_code == 403
+
+    response = api.client.put(
+        "/api/responsavel/filhos/aluno-lucas/whatsapp", json={"phone": "+55 (91) 98888-7777"}, headers=maria
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == {"configured": True, "status": "pendente", "phone": "+55••••••7777", "linked_at": None}
+    assert db_session.get(WhatsAppContact, "aluno-lucas").phone_e164 == "+5591988887777"
+
+    code = api.client.post("/api/responsavel/filhos/aluno-lucas/whatsapp/pareamento", headers=maria)
+    assert code.status_code == 200
+    assert code.json()["code"] in code.json()["instruction"]
+    assert "expires_at" in code.json()
+    assert api.client.get("/api/responsavel/filhos/aluno-lucas/whatsapp", headers=maria).json()["status"] == "pendente"
+
+
+def test_phone_belongs_to_only_one_student_and_guardian_can_unlink(api):
+    maria = api.login("maria@familia.demo")
+    rita = api.login("rita@familia.demo")
+    number = "+55 91 98888-7777"
+    assert api.client.put("/api/responsavel/filhos/aluno-lucas/whatsapp", json={"phone": number}, headers=maria).status_code == 200
+    new_child = api.client.post(
+        "/api/responsavel/filhos", json={"name": "Clara Campos", "email": "clara2@aluno.demo", "password": "segredo1", "grade": 6}, headers=rita
+    ).json()
+    api.client.post(f"/api/responsavel/filhos/{new_child['id']}/consentimento", headers=rita)
+    conflict = api.client.put(f"/api/responsavel/filhos/{new_child['id']}/whatsapp", json={"phone": number}, headers=rita)
+    assert conflict.status_code == 422
+    assert conflict.json()["detail"]["code"] == "telefone_invalido"
+    assert api.client.delete("/api/responsavel/filhos/aluno-lucas/whatsapp", headers=maria).json()["configured"] is False
 
 
 def test_class_cap_is_20(api):

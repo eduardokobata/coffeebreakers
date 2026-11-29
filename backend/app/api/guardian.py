@@ -11,6 +11,8 @@ from app.models import ClassMembership, ConsentRecord, StudentProfile, User
 from app.models.accounts import Role
 from app.models.base import utcnow
 from app.services import access
+from app.services import whatsapp_pairing
+from app.config import get_settings
 
 router = APIRouter(prefix="/api/responsavel", tags=["responsável"])
 guardian_only = require_role(Role.RESPONSAVEL)
@@ -21,6 +23,10 @@ class ChildIn(BaseModel):
     email: str
     password: str = Field(min_length=6)
     grade: int = Field(ge=6, le=9)
+
+
+class WhatsAppPhoneIn(BaseModel):
+    phone: str = Field(min_length=8, max_length=40)
 
 
 def _child(db: Session, guardian: User, student_id: str) -> StudentProfile:
@@ -68,9 +74,54 @@ def revoke_consent(student_id: str, user: User = Depends(guardian_only), db: Ses
         select(ConsentRecord).where(ConsentRecord.student_id == student_id, ConsentRecord.revoked_at.is_(None))
     ).all():
         record.revoked_at = now
+    whatsapp_pairing.disable_for_consent(db, student_id, now)
     removed = db.execute(delete(ClassMembership).where(ClassMembership.student_id == student_id)).rowcount
     db.commit()
     return {**student_summary(db, profile), "removed_from_classes": removed}
+
+
+@router.get("/filhos/{student_id}/whatsapp")
+def whatsapp_contact(student_id: str, user: User = Depends(guardian_only), db: Session = Depends(get_db)) -> dict:
+    _child(db, user, student_id)
+    return whatsapp_pairing.contact_view(whatsapp_pairing.contact_for_student(db, student_id))
+
+
+@router.put("/filhos/{student_id}/whatsapp")
+def set_whatsapp_contact(student_id: str, body: WhatsAppPhoneIn, user: User = Depends(guardian_only),
+                         db: Session = Depends(get_db)) -> dict:
+    _child(db, user, student_id)
+    try:
+        contact = whatsapp_pairing.register_phone(db, student_id, body.phone)
+    except ValueError as exc:
+        raise HTTPException(422, detail={"code": "telefone_invalido", "message": str(exc)}) from exc
+    db.commit()
+    return whatsapp_pairing.contact_view(contact)
+
+
+@router.post("/filhos/{student_id}/whatsapp/pareamento")
+def create_whatsapp_pairing_code(student_id: str, user: User = Depends(guardian_only),
+                                  db: Session = Depends(get_db)) -> dict:
+    _child(db, user, student_id)
+    try:
+        code, token = whatsapp_pairing.issue_pairing_code(
+            db, student_id, get_settings().whatsapp_pairing_ttl_minutes
+        )
+    except ValueError as exc:
+        raise HTTPException(422, detail={"code": "pareamento_indisponivel", "message": str(exc)}) from exc
+    db.commit()
+    return {
+        "code": code,
+        "expires_at": token.expires_at.isoformat(),
+        "instruction": f"No WhatsApp cadastrado, envie: VINCULAR {code}",
+    }
+
+
+@router.delete("/filhos/{student_id}/whatsapp")
+def unlink_whatsapp_contact(student_id: str, user: User = Depends(guardian_only), db: Session = Depends(get_db)) -> dict:
+    _child(db, user, student_id)
+    whatsapp_pairing.unlink_phone(db, student_id)
+    db.commit()
+    return whatsapp_pairing.contact_view(None)
 
 
 CONSENT_TERMS = {
@@ -80,6 +131,7 @@ CONSENT_TERMS = {
         "O app registra as respostas da criança para estimar o que ela já domina e sugerir o próximo passo.",
         "Professores das turmas em que a criança estiver veem o progresso dela; a escola só vê as listas de turma.",
         "Você pode retirar a autorização a qualquer momento: o app para de usar os dados e a criança sai das turmas.",
+        "Para estudar pelo WhatsApp, você informa o número da criança e ela própria inicia a vinculação com um código temporário.",
         "Nesta PoC todos os dados são sintéticos. Os termos definitivos dependem da revisão jurídica (LGPD art. 14 e ECA Digital).",
     ],
 }

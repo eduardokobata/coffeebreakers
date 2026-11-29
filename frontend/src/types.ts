@@ -24,6 +24,19 @@ export interface StudentSummary extends User {
   xp: number;
 }
 
+export interface WhatsAppContact {
+  configured: boolean;
+  status: "pendente" | "vinculado" | "bloqueado" | null;
+  phone: string | null;
+  linked_at: string | null;
+}
+
+export interface WhatsAppPairingCode {
+  code: string;
+  expires_at: string;
+  instruction: string;
+}
+
 export interface Me {
   user: User;
   student?: StudentSummary;

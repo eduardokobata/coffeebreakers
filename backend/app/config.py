@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     diag_max_questions: int = 6
     diag_max_depth: int = 3
 
+    whatsapp_pairing_ttl_minutes: int = 15
+
 
 @lru_cache
 def get_settings() -> Settings:

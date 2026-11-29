@@ -6,7 +6,7 @@ import { ReportCard } from "../../components/ReportCard";
 import { StudentOverview } from "../../components/StudentOverview";
 import { Button, Card, ErrorBox, Spinner } from "../../components/ui";
 import { useApi } from "../../hooks";
-import type { ConsentTerms, StudentSummary } from "../../types";
+import type { ConsentTerms, StudentSummary, WhatsAppContact, WhatsAppPairingCode } from "../../types";
 
 function ConsentPanel({ child, onChange }: { child: StudentSummary; onChange: () => void }) {
   const terms = useApi<ConsentTerms>("/api/responsavel/termos");
@@ -99,9 +99,93 @@ export function GuardianHome() {
             )}
           </div>
           <ConsentPanel child={c} onChange={reload} />
+          {c.consent && <WhatsAppPanel child={c} />}
         </Card>
       ))}
       <NewChild onCreated={reload} />
+    </div>
+  );
+}
+
+function WhatsAppPanel({ child }: { child: StudentSummary }) {
+  const endpoint = `/api/responsavel/filhos/${child.id}/whatsapp`;
+  const contact = useApi<WhatsAppContact>(endpoint);
+  const [phone, setPhone] = useState("");
+  const [pairing, setPairing] = useState<WhatsAppPairingCode | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (contact.loading) return <p className="mt-3 text-xs text-slate-500">Consultando WhatsApp…</p>;
+  if (contact.error || !contact.data) return <ErrorBox message={contact.error?.message ?? "Não foi possível consultar o WhatsApp."} />;
+
+  const savePhone = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api<WhatsAppContact>(endpoint, { method: "PUT", body: { phone } });
+      setPhone("");
+      setPairing(null);
+      await contact.reload();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Verifique o número informado.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const generateCode = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setPairing(await api<WhatsAppPairingCode>(`${endpoint}/pareamento`, { method: "POST" }));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Não foi possível gerar o código.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+      <div className="font-semibold">Estudo pelo WhatsApp</div>
+      {!contact.data.configured ? (
+        <>
+          <p className="mt-1 text-xs">Informe o número da criança com código do país. Ela iniciará a vinculação pelo próprio WhatsApp.</p>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <input className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm" placeholder="+55 91 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Button disabled={busy || !phone.trim()} onClick={savePhone}>Salvar número</Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-xs">Número cadastrado: {contact.data.phone}. Estado: {contact.data.status === "vinculado" ? "vinculado" : "aguardando a criança"}.</p>
+          {contact.data.status !== "vinculado" && <Button className="mt-2" disabled={busy} onClick={generateCode}>Gerar código de vinculação</Button>}
+          <button
+            className="ml-2 text-xs underline"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await api(endpoint, { method: "DELETE" });
+                setPairing(null);
+                await contact.reload();
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Desvincular
+          </button>
+        </>
+      )}
+      {pairing && (
+        <div className="mt-3 rounded-lg bg-white p-3 text-slate-800">
+          <p>Peça para {child.name.split(" ")[0]} enviar no WhatsApp:</p>
+          <code className="mt-1 block rounded bg-slate-100 p-2 text-base font-bold">{pairing.instruction}</code>
+          <p className="mt-1 text-xs text-slate-500">Código válido até {new Date(pairing.expires_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.</p>
+        </div>
+      )}
+      {error && <div className="mt-2"><ErrorBox message={error} /></div>}
     </div>
   );
 }

@@ -26,6 +26,7 @@ from app.models.learning import (
     StudentNodeState,
 )
 from app.models.reports import AuditLog, Report
+from app.models.whatsapp import WhatsAppContact, WhatsAppPairingToken
 
 __all__ = [
     "AnswerEvent",
@@ -63,4 +64,6 @@ __all__ = [
     "StudentNodeState",
     "StudentProfile",
     "User",
+    "WhatsAppContact",
+    "WhatsAppPairingToken",
 ]

@@ -87,6 +87,7 @@ Nada precisa ser instalado no host além do Docker. Node e Python rodam só dent
 | `GET /api/grafo/cobertura` | logado | Regra de cobertura (≥ 3 níveis de dificuldade por nó) |
 | `GET /api/alunos/{id}/progresso` | o aluno, o responsável e professores das turmas dele | Camada pessoal: domínio, estado de cada nó e domínio por capítulo. **Exige consentimento** |
 | `GET/POST /api/responsavel/filhos`, `POST/DELETE /api/responsavel/filhos/{id}/consentimento` | responsável | Cria a conta da criança sob a sua; dá ou revoga consentimento (revogar retira a criança das turmas) |
+| `GET/PUT/DELETE /api/responsavel/filhos/{id}/whatsapp`, `POST …/whatsapp/pareamento` | responsável | Consulta, cadastra ou desvincula o número da criança; gera código temporário de pareamento após consentimento. A confirmação pelo bot entra no próximo marco. |
 | `GET/POST /api/admin/turmas`, `POST /api/admin/turmas/{id}/alunos`, `DELETE …/alunos/{aluno}` | admin da escola | Monta as turmas por e-mail do aluno; bloqueia sem consentimento (403) e acima de 20 (409) |
 | `GET /api/professor/turmas` | professor | Suas turmas |
 
