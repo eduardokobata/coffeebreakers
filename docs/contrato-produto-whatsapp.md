@@ -66,6 +66,7 @@ As verificações continuam no servidor. O resultado de jogo conserva o peso red
 
 - O telefone é dado pessoal do aluno e fica sujeito ao consentimento do responsável.
 - Telefone e identificador de conversa não aparecem para professor, administrador ou revisor.
+- Mensagens de números sem vínculo ativo são ignoradas e não geram registro de JID ou conteúdo; isso inclui contatos particulares do número usado na demo.
 - Revogar o consentimento bloqueia novas interações pelo bot e remove a vinculação ativa.
 - O responsável pode desvincular ou substituir o número pelo painel.
 - Conteúdo de mensagens não deve ser exposto em logs de aplicação; o armazenamento operacional deve ser o mínimo necessário para processar, auditar eventos e impedir duplicidade.

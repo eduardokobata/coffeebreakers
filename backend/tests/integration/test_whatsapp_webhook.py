@@ -2,7 +2,7 @@ from app.config import get_settings
 from app.models import WhatsAppConversation, WhatsAppInboundMessage, WhatsAppOutboundMessage
 from app.services import whatsapp_pairing
 from app.whatsapp.evolution import set_client
-from app.api.whatsapp import evolution_webhook
+from app.api.whatsapp import _answer, evolution_webhook
 
 
 class FakeEvolution:
@@ -38,3 +38,22 @@ def test_webhook_confirms_pairing_sends_reply_and_deduplicates(db_session):
     finally:
         settings.whatsapp_webhook_secret, settings.evolution_instance = saved
         set_client(None)
+
+
+def test_webhook_ignores_unregistered_personal_contact_without_storing_jid(db_session):
+    result = _answer(db_session, "private-1", "5511990000000@s.whatsapp.net", "COMEÇAR")
+    assert result == (None, None, "ignorado")
+    assert db_session.get(WhatsAppInboundMessage, "private-1") is None
+
+
+def test_webhook_ignores_contact_after_consent_revocation(db_session):
+    whatsapp_pairing.register_phone(db_session, "aluno-lucas", "+55 91 98888-7777")
+    code, _ = whatsapp_pairing.issue_pairing_code(db_session, "aluno-lucas", ttl_minutes=15)
+    db_session.commit()
+    whatsapp_pairing.confirm_pairing(db_session, "+55 91 98888-7777", code, remote_jid="5591988887777@s.whatsapp.net")
+    whatsapp_pairing.disable_for_consent(db_session, "aluno-lucas")
+    db_session.commit()
+
+    result = _answer(db_session, "revoked-1", "5591988887777@s.whatsapp.net", "COMEÇAR")
+    assert result == (None, None, "ignorado")
+    assert db_session.get(WhatsAppInboundMessage, "revoked-1") is None

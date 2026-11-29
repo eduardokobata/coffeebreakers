@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_db
 from app.models import WhatsAppContact, WhatsAppConversation, WhatsAppInboundMessage, WhatsAppOutboundMessage
+from app.services import access
 from app.services import whatsapp_pairing
 from app.services import whatsapp_games
 from app.services import whatsapp_study
@@ -37,10 +38,27 @@ def _answer(db: Session, message_id: str, jid: str, text: str) -> tuple[str | No
     if db.get(WhatsAppInboundMessage, message_id):
         return None, None, "duplicado"
     command, _, argument = text.upper().partition(" ")
+    phone = _phone_from_jid(jid)
+    pairing_contact = None
+    if command == "VINCULAR" and phone and argument.strip():
+        pairing_contact = db.scalar(select(WhatsAppContact).where(WhatsAppContact.phone_e164 == phone))
+        # Contatos particulares não entram na auditoria nem recebem resposta.
+        if pairing_contact is None:
+            return None, None, "ignorado"
+    elif command == "VINCULAR":
+        return None, None, "ignorado"
+    else:
+        pairing_contact = db.scalar(select(WhatsAppContact).where(
+            WhatsAppContact.remote_jid == jid,
+            WhatsAppContact.status == whatsapp_pairing.LINKED,
+        ))
+        # A consulta a cada evento cobre revogação de consentimento e desvinculação.
+        if pairing_contact is None or not access.has_consent(db, pairing_contact.student_id):
+            return None, None, "ignorado"
+
     incoming = WhatsAppInboundMessage(provider_message_id=message_id, sender_jid=jid, command=command or None)
     db.add(incoming)
-    phone = _phone_from_jid(jid)
-    if command == "VINCULAR" and phone and argument.strip():
+    if command == "VINCULAR":
         try:
             contact = whatsapp_pairing.confirm_pairing(db, phone, argument.strip(), remote_jid=jid)
         except (ValueError, PermissionError):
@@ -52,7 +70,7 @@ def _answer(db: Session, message_id: str, jid: str, text: str) -> tuple[str | No
         db.add(outgoing)
         db.commit()
         return outgoing.id, "✅ WhatsApp vinculado! Envie COMEÇAR quando quiser estudar.", "processado"
-    contact = db.scalar(select(WhatsAppContact).where(WhatsAppContact.remote_jid == jid))
+    contact = pairing_contact
     conversation = db.get(WhatsAppConversation, contact.student_id) if contact else None
     if contact and conversation and conversation.phase == "minijogo" and command not in {"PARAR", "AJUDA", "HELP", "STATUS"}:
         incoming.student_id, incoming.status = contact.student_id, "processado"
@@ -119,6 +137,7 @@ def evolution_webhook(secret: str, payload: dict, db: Session = Depends(get_db))
             outgoing.status = "enviado"
         except Exception as exc:
             outgoing.status = "falhou"
-            outgoing.error = str(exc)[:255]
+            # Exceções do provedor podem ecoar o conteúdo da mensagem; não o persista.
+            outgoing.error = f"falha de envio ({type(exc).__name__})"
         db.commit()
     return {"status": status}
