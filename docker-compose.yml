@@ -34,6 +34,10 @@ services:
       DIAG_MAX_DEPTH: ${DIAG_MAX_DEPTH:-3}
       DAILY_MINUTES_CAP: ${DAILY_MINUTES_CAP:-0}
       BREAK_REMINDER_MINUTES: ${BREAK_REMINDER_MINUTES:-0}
+      EVOLUTION_BASE_URL: ${EVOLUTION_BASE_URL:-http://evolution:8080}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE:-}
+      WHATSAPP_WEBHOOK_SECRET: ${WHATSAPP_WEBHOOK_SECRET:-}
     volumes:
       - ./backend:/app
     ports:
@@ -56,6 +60,56 @@ services:
       - api
     command: sh -c "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0"
 
+  evolution-db:
+    image: postgres:16-alpine
+    profiles: ["whatsapp"]
+    environment:
+      POSTGRES_USER: ${EVOLUTION_DB_USER:-evolution}
+      POSTGRES_PASSWORD: ${EVOLUTION_DB_PASSWORD:-evolution}
+      POSTGRES_DB: ${EVOLUTION_DB_NAME:-evolution}
+    volumes:
+      - evolution_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EVOLUTION_DB_USER:-evolution}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  evolution-redis:
+    image: redis:7-alpine
+    profiles: ["whatsapp"]
+    command: redis-server --appendonly yes
+    volumes:
+      - evolution_redis:/data
+
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.7
+    profiles: ["whatsapp"]
+    environment:
+      SERVER_URL: ${EVOLUTION_PUBLIC_URL:-http://localhost:8080}
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY}
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://${EVOLUTION_DB_USER:-evolution}:${EVOLUTION_DB_PASSWORD:-evolution}@evolution-db:5432/${EVOLUTION_DB_NAME:-evolution}
+      DATABASE_CONNECTION_CLIENT_NAME: coffeebreakers
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://evolution-redis:6379/1
+      WEBHOOK_GLOBAL_ENABLED: "true"
+      WEBHOOK_GLOBAL_URL: ${EVOLUTION_WEBHOOK_URL}
+      WEBHOOK_EVENTS_MESSAGES_UPSERT: "true"
+      WEBHOOK_EVENTS_CONNECTION_UPDATE: "true"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      evolution-db:
+        condition: service_healthy
+      evolution-redis:
+        condition: service_started
+
 volumes:
   pgdata:
   web_node_modules:
+  evolution_pgdata:
+  evolution_redis:
+  evolution_instances:

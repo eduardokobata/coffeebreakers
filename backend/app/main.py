@@ -78,7 +78,8 @@ async def _invalid(_: Request, exc: ValueError):
 @app.get("/api/health", tags=["infra"])
 def health() -> dict:
     settings = get_settings()
-    return {"status": "ok", "llm_provider": settings.llm_provider}
+    return {"status": "ok", "llm_provider": settings.llm_provider,
+            "whatsapp": {"configured": settings.whatsapp_configured}}
 
 
 from app.api import (  # noqa: E402

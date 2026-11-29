@@ -1,9 +1,12 @@
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo docker-compose)
 
-.PHONY: up down build logs seed seed-light test test-pg test-domain web-build shell daily-reports smoke
+.PHONY: up up-whatsapp down build logs seed seed-light test test-pg test-domain web-build shell daily-reports smoke
 
 up:            ## sobe db + api + web
 	$(COMPOSE) up -d --build
+
+up-whatsapp:   ## sobe também Evolution API, Redis e banco isolado para a demo
+	$(COMPOSE) --profile whatsapp up -d --build
 
 down:
 	$(COMPOSE) down

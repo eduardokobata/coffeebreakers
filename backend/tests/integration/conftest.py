@@ -32,7 +32,8 @@ def client() -> TestClient:
 
 
 @pytest.fixture
-def db_session():
+def db_session(client):
+    """Sessão no mesmo banco recém-semeado usado pelo cliente de teste."""
     with dbmod.SessionLocal() as session:
         yield session
 

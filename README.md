@@ -8,11 +8,20 @@ Esta é a PoC do documento de design `docs.pdf`. É um app de estudo complementa
 
 O próximo ciclo da PoC transfere a experiência do **aluno** para o WhatsApp: nivelamento, questões, revisão, tarefas e minijogos passam a ser conduzidos por conversa. Os painéis web permanecem para responsável, professor, administrador e revisor.
 
-O contrato aprovado — incluindo vinculação iniciada pela criança com código de uso único, número previamente informado pelo responsável, controles de consentimento e adaptação conversacional dos minijogos — está em [docs/contrato-produto-whatsapp.md](docs/contrato-produto-whatsapp.md). Esta é uma decisão de produto; a integração técnica com a Evolution API ainda será implementada nos próximos marcos.
+O contrato aprovado — incluindo vinculação iniciada pela criança com código de uso único, número previamente informado pelo responsável, controles de consentimento e adaptação conversacional dos minijogos — está em [docs/contrato-produto-whatsapp.md](docs/contrato-produto-whatsapp.md).
 
 ### Webhook da Evolution API
 
 O backend recebe o evento `MESSAGES_UPSERT` para confirmar `VINCULAR <código>`, iniciar o ciclo com `COMEÇAR` e corrigir alternativas `A`–`D`/`1`–`4`. Configure `EVOLUTION_BASE_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` e um `WHATSAPP_WEBHOOK_SECRET` em `.env`; então a URL da instância deve ser `https://<domínio>/api/whatsapp/webhook/<segredo>`. Não versionar essas credenciais. O adaptador registra IDs, estado conversacional e estados de envio, mas não armazena o texto bruto recebido.
+
+### Evolution API para desenvolvimento
+
+1. Copie `.env.example` para `.env`, preencha uma chave forte em `EVOLUTION_API_KEY`, um segredo forte em `WHATSAPP_WEBHOOK_SECRET` e o nome desejado em `EVOLUTION_INSTANCE`.
+2. Exponha a API local na porta 8000 com um túnel HTTPS e defina `EVOLUTION_WEBHOOK_URL` como `https://<túnel>/api/whatsapp/webhook/<segredo>`.
+3. Rode `make up-whatsapp`. A Evolution API abre apenas em `http://localhost:8080`; o PostgreSQL e Redis dela usam volumes próprios e não compartilham o banco pedagógico.
+4. Crie a instância e leia o QR Code pela documentação em `http://localhost:8080/docs`, usando o header `apikey` com `EVOLUTION_API_KEY`; conecte o seu número de demonstração.
+
+O Compose limita os webhooks globais a `MESSAGES_UPSERT` e `CONNECTION_UPDATE`. `GET /api/health` informa apenas se a integração está configurada, sem expor URL, chave, instância ou segredo. Para a demo, use conta e dados sintéticos; uma conta pessoal não é o desenho de produção.
 
 ## Como rodar
 

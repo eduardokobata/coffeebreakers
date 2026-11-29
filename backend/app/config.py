@@ -38,6 +38,15 @@ class Settings(BaseSettings):
     evolution_instance: str = ""
     whatsapp_webhook_secret: str = ""
 
+    @property
+    def whatsapp_configured(self) -> bool:
+        return all((
+            self.evolution_base_url,
+            self.evolution_api_key,
+            self.evolution_instance,
+            self.whatsapp_webhook_secret,
+        ))
+
 
 @lru_cache
 def get_settings() -> Settings:
