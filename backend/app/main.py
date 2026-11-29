@@ -82,9 +82,10 @@ def health() -> dict:
 
 
 from app.api import (  # noqa: E402
-    admin, auth, graph, guardian, homework, metrics, minigames, reports, review, students, study, teacher,
+    admin, auth, graph, guardian, homework, metrics, minigames, reports, review, students, study, teacher, whatsapp,
 )
 
 for router in (auth.router, graph.router, students.router, study.router, minigames.router, homework.router,
                guardian.router, admin.router, teacher.router, review.router, metrics.router, reports.router):
     app.include_router(router)
+app.include_router(whatsapp.router)

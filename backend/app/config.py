@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     diag_max_depth: int = 3
 
     whatsapp_pairing_ttl_minutes: int = 15
+    evolution_base_url: str = ""
+    evolution_api_key: str = ""
+    evolution_instance: str = ""
+    whatsapp_webhook_secret: str = ""
 
 
 @lru_cache

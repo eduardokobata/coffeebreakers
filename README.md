@@ -10,6 +10,10 @@ O próximo ciclo da PoC transfere a experiência do **aluno** para o WhatsApp: n
 
 O contrato aprovado — incluindo vinculação iniciada pela criança com código de uso único, número previamente informado pelo responsável, controles de consentimento e adaptação conversacional dos minijogos — está em [docs/contrato-produto-whatsapp.md](docs/contrato-produto-whatsapp.md). Esta é uma decisão de produto; a integração técnica com a Evolution API ainda será implementada nos próximos marcos.
 
+### Webhook da Evolution API
+
+O backend já recebe o evento `MESSAGES_UPSERT` para confirmar o comando `VINCULAR <código>`. Configure `EVOLUTION_BASE_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` e um `WHATSAPP_WEBHOOK_SECRET` em `.env`; então a URL da instância deve ser `https://<domínio>/api/whatsapp/webhook/<segredo>`. Não versionar essas credenciais. O adaptador registra IDs e estados de mensagens, mas não armazena o texto bruto recebido.
+
 ## Como rodar
 
 Pré-requisito: Docker com Compose. Serve tanto `docker compose` (v2) quanto `docker-compose` (v1.25+); o Makefile detecta qual dos dois existe.
