@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     # Tira-dúvidas com IA depois de um erro (POST /api/tutor). Limite de perguntas do aluno por questão.
     tutor_enabled: bool = True
     tutor_max_messages: int = 8
+    # Tempo limite por modelo no tira-dúvidas (conversa ao vivo). Estourou: tenta a reserva ou usa a explicação guiada.
+    tutor_timeout_seconds: float = 12.0
 
     # Geração de rascunhos de questões (professor): máximo por pedido
     question_gen_max: int = 5

@@ -8,11 +8,19 @@ alternativa segura.
 Disponibilidade: modelos "flash" podem responder 503/429 ou demorar em horários
 de pico. Cada chamada tenta o modelo principal e, se ele estiver indisponível ou
 estourar o tempo, os modelos de reserva (GEMINI_FALLBACK_MODELS), em ordem.
+Um modelo que falhou assim fica de castigo por COOLDOWN_SECONDS: as chamadas
+seguintes vão direto para o próximo da lista, em vez de esperar o mesmo erro
+(ou o mesmo tempo esgotado) de novo.
+
+O tira-dúvidas é conversa ao vivo com uma criança: usa um tempo limite curto
+por modelo (TUTOR_TIMEOUT_SECONDS) e pouco raciocínio interno ("thinking"),
+para responder em poucos segundos.
 """
 
 import base64
 import json
 import logging
+import time
 from typing import Any
 
 import httpx
@@ -38,6 +46,11 @@ DEFAULT_TIMEOUT = 40.0
 MAX_OUTPUT_TOKENS = 16000
 # Sobrecarga/limite/falha do servidor: tenta o próximo modelo da lista.
 RETRYABLE = {408, 429, 500, 502, 503, 504}
+# Modelo sobrecarregado ou lento é pulado por este tempo (volta para o fim da fila, não some dela).
+COOLDOWN_SECONDS = 120.0
+DEFAULT_TUTOR_TIMEOUT = 12.0
+# Raciocínio interno curto no tira-dúvidas: a resposta é curta e o tempo importa mais.
+TUTOR_THINKING_LEVEL = "low"
 BLOCKED = {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY"}
 
 
@@ -45,21 +58,27 @@ class GeminiProvider:
     name = "gemini"
 
     def __init__(self, api_key: str, model: str | None = None, fallback_models: tuple[str, ...] = DEFAULT_FALLBACKS,
-                 timeout: float = DEFAULT_TIMEOUT, client: httpx.Client | None = None, base_url: str = BASE_URL):
+                 timeout: float = DEFAULT_TIMEOUT, client: httpx.Client | None = None, base_url: str = BASE_URL,
+                 tutor_timeout: float = DEFAULT_TUTOR_TIMEOUT, clock=time.monotonic):
         if not api_key:
             raise ValueError("GEMINI_API_KEY ausente")
         self.api_key = api_key
         self.model = model or DEFAULT_MODEL
         self.models = tuple(dict.fromkeys([self.model, *fallback_models]))  # sem repetir, na ordem
         self.timeout = timeout
+        self.tutor_timeout = tutor_timeout
+        self.clock = clock
+        self._cooldown: dict[str, float] = {}  # modelo -> até quando fica no fim da fila
         self.base_url = base_url.rstrip("/")
         self.client = client or httpx.Client(timeout=timeout)
         self.last_model: str | None = None  # modelo que respondeu a última chamada (vai para "gerado por")
 
     # --- chamada base --------------------------------------------------------------
 
-    def _body(self, system: str, parts: list[dict], schema: dict | None) -> dict:
+    def _body(self, system: str, parts: list[dict], schema: dict | None, thinking: str | None = None) -> dict:
         config: dict[str, Any] = {"maxOutputTokens": MAX_OUTPUT_TOKENS}
+        if thinking:
+            config["thinkingConfig"] = {"thinkingLevel": thinking}
         if schema:
             config["responseMimeType"] = "application/json"
             config["responseJsonSchema"] = schema
@@ -89,24 +108,38 @@ class GeminiProvider:
             raise LLMUnavailable("resposta vazia")
         return text
 
-    def _ask(self, system: str, parts: list[dict] | str, schema: dict | None = None) -> str:
+    def _queue(self) -> list[str]:
+        """Modelos na ordem configurada, com os que estão de castigo no fim (na ordem original)."""
+        now = self.clock()
+        ready = [m for m in self.models if self._cooldown.get(m, 0.0) <= now]
+        return ready + [m for m in self.models if m not in ready]
+
+    def _bench(self, model: str) -> None:
+        self._cooldown[model] = self.clock() + COOLDOWN_SECONDS
+
+    def _ask(self, system: str, parts: list[dict] | str, schema: dict | None = None,
+             timeout: float | None = None, thinking: str | None = None) -> str:
         if isinstance(parts, str):
             parts = [{"text": parts}]
-        body = self._body(system, parts, schema)
+        timeout = timeout or self.timeout
         last_problem = "provedor indisponível"
-        for model in self.models:
+        for model in self._queue():
+            # thinkingLevel só existe na família 3; nos modelos antigos a API recusaria o pedido.
+            body = self._body(system, parts, schema, thinking if model.startswith("gemini-3") else None)
             url = f"{self.base_url}/models/{model}:generateContent"
             try:
-                res = self.client.post(url, json=body, timeout=self.timeout,
+                res = self.client.post(url, json=body, timeout=timeout,
                                        headers={"x-goog-api-key": self.api_key})
             except httpx.TimeoutException:
-                log.warning("Gemini %s: tempo esgotado (%ss); tentando o próximo modelo", model, self.timeout)
+                log.warning("Gemini %s: tempo esgotado (%ss); tentando o próximo modelo", model, timeout)
+                self._bench(model)
                 last_problem = "tempo de resposta esgotado"
                 continue
             except httpx.HTTPError as exc:
                 raise LLMUnavailable("sem conexão com o provedor") from exc
             if res.status_code in RETRYABLE:
                 log.warning("Gemini %s respondeu %s; tentando o próximo modelo", model, res.status_code)
+                self._bench(model)
                 last_problem = ("limite de uso do provedor atingido" if res.status_code == 429
                                 else f"provedor indisponível ({res.status_code})")
                 continue
@@ -118,6 +151,7 @@ class GeminiProvider:
             except ValueError as exc:
                 raise LLMUnavailable("resposta inválida do provedor") from exc
             text = self._text(data)
+            self._cooldown.pop(model, None)
             self.last_model = model
             return text
         raise LLMUnavailable(last_problem)
@@ -154,7 +188,8 @@ class GeminiProvider:
         return prompts.parse_question_drafts(data)[:count]
 
     def tutor_reply(self, ctx: TutorContext, history: list[TutorTurn], message: str) -> str:
-        return self._ask(prompts.TUTOR_SYSTEM, prompts.tutor_prompt(ctx, history, message))
+        return self._ask(prompts.TUTOR_SYSTEM, prompts.tutor_prompt(ctx, history, message),
+                         timeout=self.tutor_timeout, thinking=TUTOR_THINKING_LEVEL)
 
     # --- OCR com visão -----------------------------------------------------------------
 

@@ -42,7 +42,7 @@ def get_provider() -> LLMProvider:
 
             fallbacks = tuple(m.strip() for m in s.gemini_fallback_models.split(",") if m.strip())
             _cached = GeminiProvider(api_key=_gemini_key(), model=s.llm_model or None, fallback_models=fallbacks,
-                                     timeout=s.llm_timeout_seconds)
+                                     timeout=s.llm_timeout_seconds, tutor_timeout=s.tutor_timeout_seconds)
             return _cached
         log.warning("LLM_PROVIDER=gemini sem GEMINI_API_KEY: usando o provedor mock.")
     elif s.llm_provider != "mock":

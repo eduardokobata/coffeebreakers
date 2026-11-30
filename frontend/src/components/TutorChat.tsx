@@ -11,6 +11,12 @@ const STARTERS = ["Por que eu errei?", "Explica de outro jeito", "Me dá um exem
 /* O backend tem o mesmo teto (TUTOR_MAX_MESSAGES); aqui só evita a viagem. */
 const MAX_MESSAGES = 8;
 const MAX_CHARS = 500;
+/* Mesmo texto de AI_NOTICE em backend/app/agents/tutor.py: vem no fim das respostas escritas pela IA. */
+const AI_NOTICE = "Resposta gerada por IA, pode conter erros.";
+
+function splitNotice(text: string): [string, boolean] {
+  return text.endsWith(AI_NOTICE) ? [text.slice(0, -AI_NOTICE.length).trimEnd(), true] : [text, false];
+}
 
 type Status = "idle" | "loading" | "error" | "off" | "limit";
 
@@ -141,8 +147,9 @@ export function TutorChat({ questionId, nodeId }: { questionId: string; nodeId?:
         {turns.length === 0 && status !== "loading" && (
           <p className="text-sm text-ink-muted">Conte o que ficou confuso. Pode ser uma palavra da questão, uma conta ou o jeito de pensar.</p>
         )}
-        {turns.map((t, i) =>
-          t.role === "aluno" ? (
+        {turns.map((t, i) => {
+          const [text, byAI] = splitNotice(t.text);
+          return t.role === "aluno" ? (
             <div key={i} className="m-bubble-me flex justify-end">
               <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-[0.9375rem] text-white">
                 <span className="sr-only">Você: </span>
@@ -152,13 +159,16 @@ export function TutorChat({ questionId, nodeId }: { questionId: string; nodeId?:
           ) : (
             <div key={i} className="m-bubble-them flex items-end gap-2">
               <MarcoAvatar size={28} />
-              <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-bl-md border border-line/70 bg-surface px-3.5 py-2.5 text-[0.9375rem] leading-relaxed text-ink">
-                <span className="sr-only">Marco: </span>
-                {t.text}
-              </p>
+              <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-line/70 bg-surface px-3.5 py-2.5 text-[0.9375rem] leading-relaxed text-ink">
+                <p className="whitespace-pre-line">
+                  <span className="sr-only">Marco: </span>
+                  {text}
+                </p>
+                {byAI && <p className="mt-1.5 text-xs italic text-ink-muted">{AI_NOTICE}</p>}
+              </div>
             </div>
-          ),
-        )}
+          );
+        })}
         {status === "loading" && (
           <div className="m-bubble-them flex items-end gap-2" role="status">
             <MarcoAvatar size={28} />

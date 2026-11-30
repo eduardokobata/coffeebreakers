@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api } from "../api";
+import { bestVoice, preloadVoices, speak, speechSupported, stopSpeaking } from "../lib/speech";
 import type { ContentItem } from "../types";
 import { Button } from "./ui";
 
@@ -31,32 +32,39 @@ export function TrustLabel({ item }: { item: Pick<ContentItem, "trust" | "label"
   );
 }
 
-/** Narração com a voz do navegador (pt-BR). O roteiro é o texto exibido. */
+/** Narração com a voz do navegador (pt-BR). O roteiro é o texto exibido. Ver lib/speech.ts. */
 export function ListenButton({ text }: { text: string }) {
   const [speaking, setSpeaking] = useState(false);
-  const supported = typeof window !== "undefined" && "speechSynthesis" in window;
-  useEffect(() => () => {
-    if (supported) window.speechSynthesis.cancel();
+  const [voiceName, setVoiceName] = useState<string | null>(null);
+  const supported = speechSupported();
+  useEffect(() => {
+    if (!supported) return;
+    preloadVoices();
+    const t = setTimeout(() => setVoiceName(bestVoice()?.name ?? null), 300);
+    return () => clearTimeout(t);
   }, [supported]);
+  // Para a própria fala ao sair da tela ou quando o texto muda (outra variante de explicação).
+  const speakingRef = useRef(false);
+  speakingRef.current = speaking;
+  useEffect(() => () => {
+    if (speakingRef.current) stopSpeaking();
+  }, [text]);
   if (!supported) return null;
   const toggle = () => {
     if (speaking) {
-      window.speechSynthesis.cancel();
-      setSpeaking(false);
+      stopSpeaking();
       return;
     }
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "pt-BR";
-    u.rate = 0.95;
-    u.onend = () => setSpeaking(false);
-    window.speechSynthesis.speak(u);
+    setVoiceName(bestVoice()?.name ?? null);
     setSpeaking(true);
+    speak(text, () => setSpeaking(false));
   };
   return (
     <button
       onClick={toggle}
       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
-      title="Narração gerada automaticamente"
+      title={voiceName ? `Narração gerada automaticamente · voz: ${voiceName}` : "Narração gerada automaticamente"}
+      aria-pressed={speaking}
     >
       <span aria-hidden>{speaking ? "■" : "🔊"}</span>
       {speaking ? "Parar" : "Ouvir"}

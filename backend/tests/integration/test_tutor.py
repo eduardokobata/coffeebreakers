@@ -3,6 +3,7 @@
 import pytest
 
 from app import llm
+from app.agents.tutor import AI_NOTICE
 from app.config import get_settings
 from app.llm.base import LLMUnavailable
 from app.models import Question
@@ -111,7 +112,8 @@ def test_tutor_uses_real_provider_reply_when_it_passes_checks(api, db_session, r
         body = _ask(api, rafa, attempt["question"].id).json()
     finally:
         llm.set_provider(None)
-    assert body == {**body, "fallback": False, "generated_by": "llm:bom", "reply": "Quase! Vamos pensar juntos: 3 + 4 = 7."}
+    assert body == {**body, "fallback": False, "generated_by": "llm:bom",
+                    "reply": f"Quase! Vamos pensar juntos: 3 + 4 = 7.\n\n{AI_NOTICE}"}
     assert GoodProvider.seen.student_response == attempt["wrong"]
     assert GoodProvider.seen.expected == attempt["question"].answer
 
@@ -121,3 +123,49 @@ def test_tutor_can_be_disabled(api, db_session, rafa, monkeypatch):
     monkeypatch.setattr(get_settings(), "tutor_enabled", False)
     res = _ask(api, rafa, attempt["question"].id)
     assert res.status_code == 501 and res.json()["detail"]["code"] == "tutor_indisponivel"
+
+
+class RecordingProvider:
+    name = "gravador"
+
+    def __init__(self):
+        self.calls = []
+
+    def tutor_reply(self, ctx, history, message):
+        self.calls.append((list(history), message))
+        return "Vamos pensar juntos na questão."
+
+
+@pytest.mark.parametrize("shortcut", ["Explica de outro jeito", "Me dá um exemplo", "me da um exemplo!"])
+def test_tutor_shortcuts_are_deterministic_even_with_llm(api, db_session, rafa, shortcut):
+    attempt = _wrong_answer(api, db_session, rafa)
+    provider = RecordingProvider()
+    llm.set_provider(provider)
+    try:
+        first = _ask(api, rafa, attempt["question"].id, shortcut).json()
+        again = _ask(api, rafa, attempt["question"].id, shortcut,
+                     [{"role": "aluno", "text": shortcut}, {"role": "tutor", "text": first["reply"]}]).json()
+    finally:
+        llm.set_provider(None)
+    assert provider.calls == []  # atalho não passa pelo LLM
+    assert first["generated_by"] == "padrao" and first["fallback"] is False
+    assert AI_NOTICE not in first["reply"]
+    assert again["reply"] != first["reply"]  # repetir o atalho não devolve o mesmo texto
+
+
+def test_tutor_free_questions_go_to_llm_with_ai_notice(api, db_session, rafa):
+    attempt = _wrong_answer(api, db_session, rafa)
+    provider = RecordingProvider()
+    llm.set_provider(provider)
+    try:
+        first = _ask(api, rafa, attempt["question"].id, "Por que eu errei?").json()
+        follow = _ask(api, rafa, attempt["question"].id, "Não entendi, explica de outro jeito",
+                      [{"role": "aluno", "text": "Por que eu errei?"}, {"role": "tutor", "text": first["reply"]}]).json()
+    finally:
+        llm.set_provider(None)
+    assert first["generated_by"] == follow["generated_by"] == "llm:gravador"
+    assert first["reply"].endswith(AI_NOTICE) and follow["reply"].endswith(AI_NOTICE)
+    # o aviso é do app, não do modelo: não volta para o LLM no histórico
+    history, message = provider.calls[1]
+    assert message == "Não entendi, explica de outro jeito"
+    assert all(AI_NOTICE not in t.text for t in history)

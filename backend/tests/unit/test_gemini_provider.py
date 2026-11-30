@@ -7,8 +7,8 @@ import pytest
 
 from app import llm
 from app.config import get_settings
-from app.llm.base import LLMUnavailable, NodeContext
-from app.llm.gemini_provider import DEFAULT_MODEL, GeminiProvider
+from app.llm.base import LLMUnavailable, NodeContext, TutorContext
+from app.llm.gemini_provider import COOLDOWN_SECONDS, DEFAULT_MODEL, GeminiProvider
 from app.llm.mock import MockProvider
 from app.llm.prompts import QUESTIONS_SCHEMA
 
@@ -157,3 +157,42 @@ def test_factory_selects_gemini_only_with_a_key(monkeypatch):
         assert isinstance(p, GeminiProvider) and p.models == (DEFAULT_MODEL, "a", "b")
     finally:
         llm.set_provider(None)
+
+
+TUTOR_CTX = TutorContext(NODE, "Quem comeu mais: 3/8 ou 1/3?", ("3/8", "1/3"), "3/8", "3/8 = 9/24 e 1/3 = 8/24.", "1/3")
+
+
+def test_tutor_uses_short_timeout_and_low_thinking_on_gemini_3():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.path, request.extensions["timeout"]["read"], json.loads(request.content)))
+        return httpx.Response(200, json=ok("Vamos ver: 3 × 3 = 9."))
+
+    p = GeminiProvider("k", model="gemini-3.8-flash", fallback_models=(), timeout=40, tutor_timeout=7,
+                       client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert p.tutor_reply(TUTOR_CTX, [], "Por que eu errei?") == "Vamos ver: 3 × 3 = 9."
+    _, timeout, body = seen[0]
+    assert timeout == 7
+    assert body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "low"}
+    p.write_report({}, "aluno", "ref")  # o resto continua com o tempo longo e sem limitar o raciocínio
+    assert seen[1][1] == 40 and "thinkingConfig" not in seen[1][2]["generationConfig"]
+
+
+def test_thinking_level_is_not_sent_to_older_models():
+    p, server = provider((200, ok("ok")), model="gemini-2.5-flash", fallback_models=())
+    p.tutor_reply(TUTOR_CTX, [], "Por que eu errei?")
+    assert "thinkingConfig" not in server.body()["generationConfig"]
+
+
+def test_failing_model_is_benched_so_next_calls_skip_the_wait():
+    now = [0.0]
+    p, server = provider((503, {}), (200, ok("um")), (200, ok("dois")), (200, ok("tres")), (200, ok("quatro")),
+                         fallback_models=("reserva",), clock=lambda: now[0])
+    names = lambda: [r.url.path.split("/models/")[1].split(":")[0] for r in server.requests]
+    assert p.write_report({}, "aluno", "ref") == "um"
+    assert p.write_report({}, "aluno", "ref") == "dois"  # vai direto para a reserva
+    assert names() == [DEFAULT_MODEL, "reserva", "reserva"]
+    now[0] = COOLDOWN_SECONDS + 1  # passou o castigo: o principal volta para a frente da fila
+    assert p.write_report({}, "aluno", "ref") == "tres"
+    assert names()[-1] == DEFAULT_MODEL

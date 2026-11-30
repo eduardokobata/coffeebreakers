@@ -59,6 +59,44 @@ def guided_reply(ctx: TutorContext, history: list[TutorTurn], message: str) -> s
     )
 
 
+def canned_reply(ctx: TutorContext, history: list[TutorTurn], intent: str) -> str:
+    """Resposta fixa para os atalhos do chat ("Explica de outro jeito", "Me dá um exemplo").
+
+    Determinística de propósito: só usa o conteúdo aprovado. Se o aluno repete o atalho,
+    a resposta muda para não devolver o mesmo texto.
+    """
+    node = ctx.node
+    idea = _first_sentences(node.approved_text, 2)
+    why = ctx.solution or idea
+    asked_before = sum(1 for t in history if t.role == "aluno" and canned_intent(t.text) == intent)
+    if intent == "exemplo":
+        if node.example and asked_before == 0:
+            return f"Claro! Veja este exemplo resolvido: {node.example} Agora compare com a questão: o caminho é parecido."
+        return (
+            f"Vamos usar a própria questão como exemplo. A resposta é “{ctx.expected}”, e o caminho é este: {why} "
+            "Tente inventar uma questão parecida, trocando os números ou as palavras, e resolva do mesmo jeito."
+        )
+    options = [
+        f"Vamos olhar a ideia principal de “{node.title}”: {idea} "
+        f"Releia a questão com essa ideia e veja por que “{ctx.expected}” funciona.",
+        f"Pense assim, passo a passo: {why} Seguindo esse caminho, a resposta fica “{ctx.expected}”.",
+        f"Uma última forma de ver: em “{node.title}”, o mais importante é isto: {idea} "
+        "Se ainda ficou confuso, leve essa dúvida para o professor: ele pode explicar de outro jeito.",
+    ]
+    return options[min(asked_before, len(options) - 1)]
+
+
+_CANNED = {"explica de outro jeito": "outro_jeito", "me da um exemplo": "exemplo"}
+
+
+def canned_intent(message: str) -> str | None:
+    """Reconhece os atalhos do chat (texto exato do botão, sem ligar para acento/pontuação)."""
+    plain = unicodedata.normalize("NFKD", message.lower())
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    plain = " ".join(re.sub(r"[^\w\s]", " ", plain).split())
+    return _CANNED.get(plain)
+
+
 class MockProvider:
     name = "mock"
 

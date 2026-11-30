@@ -8,6 +8,9 @@ O escopo é estreito de propósito (segurança para crianças):
 3. A resposta é conferida por código (contas, links/contatos, tamanho). Se o LLM falhar
    ou a conferência recusar, o aluno recebe a explicação guiada montada só com o
    conteúdo aprovado (llm.mock.guided_reply), e o motivo fica no log.
+4. Os atalhos "Explica de outro jeito" e "Me dá um exemplo" têm resposta fixa, sem LLM
+   (llm.mock.canned_reply). Só a pergunta livre vai para o LLM.
+5. Texto escrito pelo LLM chega ao aluno com o aviso AI_NOTICE no fim da mensagem.
 """
 
 import logging
@@ -21,7 +24,7 @@ from app.domain.grounding import check_arithmetic
 from app.errors import NotFound
 from app.llm import LLMUnavailable, get_provider
 from app.llm.base import TutorContext, TutorTurn
-from app.llm.mock import guided_reply
+from app.llm.mock import canned_intent, canned_reply, guided_reply
 from app.models import AnswerEvent, Question
 from app.services import access, content_service
 
@@ -32,6 +35,8 @@ _CONTACT = re.compile(r"https?://|www\.|\S+@\S+\.\w+", re.IGNORECASE)
 
 LABEL_LLM = "Resposta gerada por IA a partir da resolução aprovada e conferida automaticamente."
 LABEL_GUIDED = "Explicação montada a partir da resolução aprovada."
+# Vai no fim de toda mensagem escrita pelo LLM (o front mostra em letra menor; ver TutorChat.tsx).
+AI_NOTICE = "Resposta gerada por IA, pode conter erros."
 
 
 class TutorDisabled(RuntimeError):
@@ -80,6 +85,18 @@ def reply(db: Session, student_id: str, question_id: str, message: str, history:
         expected=question.answer, solution=question.solution, student_response=attempt.response,
     )
 
+    intent = canned_intent(message)
+    if intent is not None:
+        return {
+            "reply": canned_reply(ctx, history, intent),
+            "node_id": node,
+            "generated_by": "padrao",
+            "fallback": False,
+            "label": LABEL_GUIDED,
+        }
+
+    # O aviso de IA é nosso, não do modelo: sai do histórico para o LLM não imitá-lo.
+    history = [TutorTurn(t.role, strip_notice(t.text)) for t in history]
     provider = get_provider()
     text, problems = None, []
     try:
@@ -93,9 +110,13 @@ def reply(db: Session, student_id: str, question_id: str, message: str, history:
         text = guided_reply(ctx, history, message)
     guided = fallback or provider.name == "mock"
     return {
-        "reply": text,
+        "reply": text if guided else f"{text}\n\n{AI_NOTICE}",
         "node_id": node,
         "generated_by": "padrao" if fallback else f"llm:{provider.name}",
         "fallback": fallback,
         "label": LABEL_GUIDED if guided else LABEL_LLM,
     }
+
+
+def strip_notice(text: str) -> str:
+    return text.removesuffix(AI_NOTICE).rstrip() if text.endswith(AI_NOTICE) else text
