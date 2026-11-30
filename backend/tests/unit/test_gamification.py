@@ -66,7 +66,7 @@ def test_skins_have_both_versions_and_unlock_only_by_chispas():
             assert len(f"{skin.id}-{variant}") <= 16  # cabe na coluna
     astronauta = next(s for s in SKINS if s.id == "astronauta")
     assert not skin_unlocked(astronauta, astronauta.chispas - 1) and skin_unlocked(astronauta, astronauta.chispas)
-    # Nada que não seja skin do Marco vira foto de perfil.
+    # Nada que não seja skin do Marcobô vira foto de perfil.
     for value in ("🌱", "https://exemplo.com/foto.png", "data:image/png;base64,AAA", "astronauta", "astronauta-x", "pirata-p"):
         assert parse_avatar(value) is None
 
@@ -93,3 +93,11 @@ def test_demo_avatars_are_always_unlocked_and_stable():
         skin, _ = parse_avatar(value)
         assert skin_unlocked(skin, chispas)
         assert demo_avatar(sid, chispas) == value
+
+
+def test_new_badges_follow_their_metrics():
+    from app.domain.gamification import BADGES
+    assert len(BADGES) >= 20 and len({b.id for b in BADGES}) == len(BADGES)
+    earned = earned_badges(Stats(answers=60, correct=12, homework_answers=1, chispas=1000, level=5, streak=14))
+    assert {"cinquenta_questoes", "dez_acertos", "primeira_tarefa", "mil_chispas", "nivel_5", "sequencia_14"} <= earned
+    assert not {"duzentas_questoes", "cem_acertos", "tarefeiro", "nivel_10", "jogador_frequente"} & earned

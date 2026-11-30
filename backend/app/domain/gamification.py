@@ -1,4 +1,4 @@
-"""Gamificação: Chispas, níveis, conquistas, skins do Marco e barra de habilidades estilo RPG.
+"""Gamificação: Chispas, níveis, conquistas, skins do Marcobô e barra de habilidades estilo RPG.
 
 As Chispas (no código, ``xp``) recompensam esforço e acerto, mas não entram no domínio: o
 domínio vem só do BKT. Elas sobem o nível do aluno e liberam as skins da foto de perfil.
@@ -71,6 +71,9 @@ class Stats:
     streak: int = 0
     level: int = 1
     placement_done: bool = False
+    correct: int = 0  # acertos fora do nivelamento
+    homework_answers: int = 0  # respostas dadas em tarefas de casa
+    chispas: int = 0
 
 
 @dataclass(frozen=True)
@@ -93,10 +96,24 @@ BADGES: tuple[Badge, ...] = (
     Badge("sequencia_3", "Três dias seguidos", "Estudou 3 dias seguidos.", "🔥", "streak", 3),
     Badge("sequencia_7", "Uma semana seguida", "Estudou 7 dias seguidos.", "🏅", "streak", 7),
     Badge("nivel_3", "Nível 3", "Chegou ao nível 3.", "🚀", "level", 3),
+    # Degraus seguintes: mais prática, mais acertos, tarefas, jogos, constância e Chispas.
+    Badge("cinquenta_questoes", "Cinquenta questões", "Respondeu 50 questões.", "📝", "answers", 50),
+    Badge("duzentas_questoes", "Duzentas questões", "Respondeu 200 questões.", "📚", "answers", 200),
+    Badge("dez_acertos", "Dez acertos", "Acertou 10 questões.", "🎯", "correct", 10),
+    Badge("cem_acertos", "Cem acertos", "Acertou 100 questões.", "🏹", "correct", 100),
+    Badge("primeira_tarefa", "Tarefa entregue", "Respondeu a primeira questão de uma tarefa de casa.", "📮", "homework_answers", 1),
+    Badge("tarefeiro", "Em dia com as tarefas", "Respondeu 20 questões de tarefas de casa.", "🗂️", "homework_answers", 20),
+    Badge("vinte_nos", "Vinte habilidades", "Concluiu 20 habilidades.", "🌠", "nodes_completed", 20),
+    Badge("detetive_experiente", "Detetive experiente", "Completou 3 seções de revisão.", "🕵️", "reviews_completed", 3),
+    Badge("jogador_frequente", "Jogador frequente", "Terminou 10 minijogos.", "🕹️", "games_finished", 10),
+    Badge("sequencia_14", "Duas semanas seguidas", "Estudou 14 dias seguidos.", "🏆", "streak", 14),
+    Badge("nivel_5", "Nível 5", "Chegou ao nível 5.", "🛰️", "level", 5),
+    Badge("nivel_10", "Nível 10", "Chegou ao nível 10.", "🌌", "level", 10),
+    Badge("mil_chispas", "Mil Chispas", "Juntou 1.000 Chispas.", "✨", "chispas", 1000),
 )
 
-# --- skins do Marco (foto de perfil) ----------------------------------------------
-# A foto de perfil do aluno é sempre o Marco com uma skin, na versão padrão ("p") ou
+# --- skins do Marcobô (foto de perfil) ----------------------------------------------
+# A foto de perfil do aluno é sempre o Marcobô com uma skin, na versão padrão ("p") ou
 # feminina ("f"). A única forma de liberar skins é juntar Chispas (estudar, fazer
 # tarefas, jogar): o limiar é o total de Chispas acumulado.
 
@@ -109,14 +126,14 @@ class Skin:
 
 
 SKINS: tuple[Skin, ...] = (
-    Skin("classico", "Marco Clássico", 0),
-    Skin("explorador", "Marco Explorador", 150),
-    Skin("cientista", "Marco Cientista", 400),
-    Skin("astronauta", "Marco Astronauta", 750),
-    Skin("karateca", "Marco Karateca", 1250),
-    Skin("gamer", "Marco Gamer", 1750),
-    Skin("detetive", "Marco Detetive", 2500),
-    Skin("musico", "Marco Músico", 3250),
+    Skin("classico", "Marcobô Clássico", 0),
+    Skin("explorador", "Marcobô Explorador", 150),
+    Skin("cientista", "Marcobô Cientista", 400),
+    Skin("astronauta", "Marcobô Astronauta", 750),
+    Skin("karateca", "Marcobô Karateca", 1250),
+    Skin("gamer", "Marcobô Gamer", 1750),
+    Skin("detetive", "Marcobô Detetive", 2500),
+    Skin("musico", "Marcobô Músico", 3250),
 )
 VARIANTS = {"p": "versão padrão", "f": "versão feminina"}
 DEFAULT_AVATAR = "classico-p"

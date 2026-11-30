@@ -42,6 +42,36 @@ def test_class_dashboard_heatmap_and_gaps(full):
     assert dash["homeworks"][0]["started"] >= 1
 
 
+def test_class_dashboard_reading_tools_for_large_classes(full):
+    client, login = full
+    dash = client.get("/api/professor/turmas/turma-7b/painel", headers=login("prof.ana@escola.demo")).json()
+    n = dash["class"]["consented"]
+    # Dispersão por capítulo: média entre mínimo e máximo.
+    for c in dash["chapters"]:
+        assert c["min"] <= c["class_mastery"] <= c["max"]
+        assert 0 <= c["below_low"] <= n
+    # Regularidade semanal cobre todos os alunos, em faixas.
+    assert sum(b["students"] for b in dash["regularity"]) == n
+    # Concentração por habilidade: ordenada pelo volume, com percentual da turma.
+    counts = [sk["count"] for sk in dash["skills"]]
+    assert counts == sorted(counts, reverse=True)
+    assert all(abs(sk["share"] - sk["count"] / n) < 0.01 and len(sk["people"]) == sk["count"] for sk in dash["skills"])
+    # Gargalo de pré-requisito: a base de frações trava equações (entre capítulos) para o Lucas.
+    bases = {b["base"]["id"]: b for b in dash["bottlenecks"]}
+    assert {"EF06MA07", "EF06MA10"} & set(bases)
+    some = next(iter(b for b in dash["bottlenecks"] if b["base"]["id"] in {"EF06MA07", "EF06MA10"}))
+    assert any(t["id"] == "EF07MA18" for t in some["targets"]) and some["cross_chapter"]
+    # Aluno em risco nunca está em reforço nem com revisão aberta.
+    for s in dash["students"]:
+        if s["at_risk"]:
+            assert s["remediation_nodes"] == 0 and not s["open_review"] and s["risk_nodes"] > 0
+        assert 0 <= s["active_days_week"] <= 7
+        assert all(x["attempts"] >= dash["thresholds"]["stuck_attempts"] for x in s["stuck"])
+    adherence = dash["homework_adherence"]
+    assert adherence["assigned"] == sum(h["targets"] for h in dash["homeworks"])
+    assert dash["status"]["placement_done"] + dash["status"]["placement_pending"] == n
+
+
 def test_teacher_cannot_open_other_classes(full):
     client, login = full
     admin = login("admin@escola.demo")

@@ -160,7 +160,7 @@ export default function Games() {
         if (!games.length) return null;
         return (
           <section key={d.id} aria-labelledby={`jogos-${d.id}`} className="m-rise" style={{ "--d": `${80 + i * 80}ms` } as CSSProperties}>
-            <h2 id={`jogos-${d.id}`} className="mb-4 text-lg font-semibold text-ink">
+            <h2 id={`jogos-${d.id}`} className="section-mark mb-4 text-lg font-semibold text-ink">
               {d.title}
             </h2>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

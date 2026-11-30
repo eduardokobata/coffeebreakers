@@ -94,7 +94,7 @@ def migrate_schema() -> None:
                 {"version": "20261130_02_turmas_sem_limite_de_20"},
             )
         if "20261130_01_skins_do_marco" not in applied:
-            # Avatares antigos (emojis) viram o Marco Clássico; a foto passa a ser sempre uma skin.
+            # Avatares antigos (emojis) viram o Marcobô Clássico; a foto passa a ser sempre uma skin.
             if "student_profiles" in inspect(connection).get_table_names():
                 connection.execute(text(
                     "UPDATE student_profiles SET avatar = 'classico-p' "

@@ -39,8 +39,9 @@ def streak(db: Session, student_id: str, now: datetime | None = None) -> int:
 
 def stats(db: Session, student_id: str, now: datetime | None = None) -> gm.Stats:
     profile = db.get(StudentProfile, student_id)
-    answers = db.scalars(
-        select(AnswerEvent.id).where(AnswerEvent.student_id == student_id, AnswerEvent.context != "nivelamento")
+    answers = db.execute(
+        select(AnswerEvent.context, AnswerEvent.correct)
+        .where(AnswerEvent.student_id == student_id, AnswerEvent.context != "nivelamento")
     ).all()
     evs = learning.evaluations(db, student_id) if profile.placement_status == "concluido" else {}
     reviews = db.scalars(
@@ -57,6 +58,9 @@ def stats(db: Session, student_id: str, now: datetime | None = None) -> gm.Stats
         streak=streak(db, student_id, now),
         level=gm.player_level(profile.xp).level,
         placement_done=profile.placement_status == "concluido",
+        correct=sum(1 for _, ok in answers if ok),
+        homework_answers=sum(1 for ctx, _ in answers if ctx == "tarefa"),
+        chispas=profile.xp,
     )
 
 
@@ -124,10 +128,10 @@ def achievements(db: Session, student_id: str) -> dict:
 
 
 def set_avatar(db: Session, student_id: str, avatar: str) -> dict:
-    """A foto de perfil só pode ser o Marco com uma skin já liberada por Chispas."""
+    """A foto de perfil só pode ser o Marcobô com uma skin já liberada por Chispas."""
     parsed = gm.parse_avatar(avatar.strip())
     if parsed is None:
-        raise ValueError("a foto de perfil só pode ser o Marco com uma das skins; não é possível enviar fotos")
+        raise ValueError("a foto de perfil só pode ser o Marcobô com uma das skins; não é possível enviar fotos")
     skin, _ = parsed
     profile = db.get(StudentProfile, student_id)
     if not gm.skin_unlocked(skin, profile.xp):

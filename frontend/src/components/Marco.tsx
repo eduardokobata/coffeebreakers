@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 
 /*
- * O Marco: um robozinho curioso (não humano) com as cores da marca. Cabeça cobalto, visor
+ * O Marcobô, personagem do Marco: um robozinho curioso (não humano) com as cores da marca. Cabeça cobalto, visor
  * escuro com olhos de luz, parafusos laranja e uma antena que termina no marcador laranja da
  * logo. Cada skin troca roupa e acessórios e tem dois desenhos: "p" e "f" (este com cílios,
  * bochechas, cabeça mais arredondada e um laço). A interface não rotula os desenhos: o aluno
@@ -13,14 +13,14 @@ export type SkinId = "classico" | "explorador" | "cientista" | "astronauta" | "k
 export type Variant = "p" | "f";
 
 export const SKIN_INFO: Record<SkinId, { name: string; tagline: string }> = {
-  classico: { name: "Marco Clássico", tagline: "O Marco de sempre: antena ligada e muita vontade de aprender com você." },
-  explorador: { name: "Marco Explorador", tagline: "Não sai sem o chapéu. Jura que toda trilha esconde um atalho." },
-  cientista: { name: "Marco Cientista", tagline: "Faz experiências com frações. Até hoje, nenhuma explodiu." },
-  astronauta: { name: "Marco Astronauta", tagline: "Contou as estrelas até a Lua. Perdeu a conta no 3/4." },
-  karateca: { name: "Marco Karateca", tagline: "Faixa na cabeça e golpe certeiro em equação do 1º grau." },
-  gamer: { name: "Marco Gamer", tagline: "Joga com uma mão e anota a resposta com a outra." },
-  detetive: { name: "Marco Detetive", tagline: "Segue as pistas até a base que faltou. Caso resolvido." },
-  musico: { name: "Marco Músico", tagline: "Acha que fração é ritmo: meia nota aqui, um quarto ali." },
+  classico: { name: "Marcobô Clássico", tagline: "O Marcobô de sempre: antena ligada e muita vontade de aprender com você." },
+  explorador: { name: "Marcobô Explorador", tagline: "Não sai sem o chapéu. Jura que toda trilha esconde um atalho." },
+  cientista: { name: "Marcobô Cientista", tagline: "Faz experiências com frações. Até hoje, nenhuma explodiu." },
+  astronauta: { name: "Marcobô Astronauta", tagline: "Contou as estrelas até a Lua. Perdeu a conta no 3/4." },
+  karateca: { name: "Marcobô Karateca", tagline: "Faixa na cabeça e golpe certeiro em equação do 1º grau." },
+  gamer: { name: "Marcobô Gamer", tagline: "Joga com uma mão e anota a resposta com a outra." },
+  detetive: { name: "Marcobô Detetive", tagline: "Segue as pistas até a base que faltou. Caso resolvido." },
+  musico: { name: "Marcobô Músico", tagline: "Acha que fração é ritmo: meia nota aqui, um quarto ali." },
 };
 
 export function parseAvatar(value: string | null | undefined): { skin: SkinId; variant: Variant } {
@@ -285,7 +285,7 @@ function skinParts(skin: SkinId, f: boolean): { body: ReactNode; under?: ReactNo
   }
 }
 
-/** Foto de perfil do aluno: o Marco com a skin escolhida, num círculo. */
+/** Foto de perfil do aluno: o Marcobô com a skin escolhida, num círculo. */
 export function MarcoAvatar({
   skin = "classico",
   variant = "p",

@@ -24,6 +24,12 @@ async def lifespan(_: FastAPI):
             if not is_seeded(db):
                 log.warning("Banco vazio: carregando seed sintético (pode levar alguns segundos)...")
                 log.warning("Seed: %s", seed_all(db))
+            else:
+                from app.seed.loader import sync_questions
+
+                added = sync_questions(db)
+                if added:
+                    log.warning("Banco de questões atualizado: %d questões curadas novas.", added)
     yield
 
 

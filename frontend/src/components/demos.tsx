@@ -41,7 +41,7 @@ function SceneFrame({ title, subtitle, avatar, children }: { title: string; subt
   );
 }
 
-/** O Marco nas conversas: o robozinho, na skin clássica. */
+/** O Marco nas conversas, representado pelo Marcobô na skin clássica. */
 const MarcoBot = () => <MarcoAvatar skin="classico" size={36} title="Marco" />;
 
 const Options = ({ items }: { items: string[] }) => (
@@ -129,7 +129,7 @@ export function GamesScene() {
     <SceneFrame
       title="Jogos"
       subtitle="Lucas · 7º ano"
-      avatar={<MarcoAvatar skin="explorador" size={36} title="Foto de perfil do Lucas: Marco Explorador" />}
+      avatar={<MarcoAvatar skin="explorador" size={36} title="Foto de perfil do Lucas: Marcobô Explorador" />}
     >
       <div className="rounded-2xl bg-surface p-3.5 shadow-card">
         <div className="flex items-baseline justify-between text-xs">

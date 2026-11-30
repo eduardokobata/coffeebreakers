@@ -43,7 +43,13 @@ def _ref(value: str) -> str:
 
 def _extract(payload: dict) -> tuple[str, str, str] | None:
     data = payload.get("data", payload)
-    key, message = data.get("key", {}), data.get("message") or {}
+    # Lotes (data em lista) são sincronização de histórico ou eventos de contatos/chats:
+    # não são mensagens novas do aluno e não devem receber resposta.
+    if not isinstance(data, dict):
+        return None
+    key, message = data.get("key") or {}, data.get("message") or {}
+    if not isinstance(key, dict) or not isinstance(message, dict):
+        return None
     if key.get("fromMe") or not key.get("id") or not key.get("remoteJid"):
         return None
     jid = key["remoteJid"]
@@ -156,10 +162,12 @@ def _answer(db: Session, message_id: str, jid: str, text: str) -> tuple[str | No
 
 
 @router.post("/api/whatsapp/webhook/{secret}")
-def evolution_webhook(secret: str, payload: dict, db: Session = Depends(get_db)) -> dict:
+def evolution_webhook(secret: str, payload: dict | list, db: Session = Depends(get_db)) -> dict:
     settings = get_settings()
     if not settings.whatsapp_webhook_secret or not hmac.compare_digest(secret, settings.whatsapp_webhook_secret):
         raise HTTPException(404, detail="não encontrado")
+    if not isinstance(payload, dict):
+        return {"status": "ignorado"}
     if settings.evolution_instance and payload.get("instance") and payload["instance"] != settings.evolution_instance:
         raise HTTPException(403, detail="instância não permitida")
     extracted = _extract(payload)

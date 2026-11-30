@@ -49,3 +49,4 @@ def test_lucas_has_open_review_climbing_back_to_equations(seeded):
 def test_masteries_are_probabilities(seeded):
     values = seeded.scalars(select(StudentNodeState.mastery)).all()
     assert values and all(0 < v < 1 for v in values)
+

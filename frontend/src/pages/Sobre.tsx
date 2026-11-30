@@ -76,11 +76,11 @@ export default function Sobre() {
       <section aria-labelledby="mascote-titulo" className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:py-20">
         <div className="lg:col-span-5">
           <h2 id="mascote-titulo" className="text-2xl font-semibold text-ink sm:text-[2rem] sm:leading-tight">
-            Conheça o Marco
+            Conheça o Marcobô
           </h2>
           <div className="mt-4 space-y-4 text-[1.0625rem] leading-relaxed text-ink-muted">
             <p>
-              O Marco é um robozinho curioso de cabeça azul e antena com bandeirinha laranja. Ele não sabe ficar parado: a
+              O Marcobô é um robozinho curioso de cabeça azul e antena com bandeirinha laranja. Ele não sabe ficar parado: a
               cada questão certa solta umas Chispas e já quer saber qual é a próxima.
             </p>
             <p>
@@ -89,7 +89,7 @@ export default function Sobre() {
             </p>
           </div>
         </div>
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:col-span-6 lg:col-start-7 lg:grid-cols-2" aria-label="Algumas skins do Marco">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:col-span-6 lg:col-start-7 lg:grid-cols-2" aria-label="Algumas skins do Marcobô">
           {(
             [
               ["classico", "p"],

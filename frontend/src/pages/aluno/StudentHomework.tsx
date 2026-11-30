@@ -59,12 +59,12 @@ function EmptyHomework() {
   return (
     <section className="m-rise grid items-center gap-8 rounded-3xl border border-line/70 bg-surface p-6 shadow-card sm:p-8 md:grid-cols-[180px_1fr]">
       <div className="flex justify-center">
-        <MarcoAvatar skin="detetive" size={150} title="Marco Detetive" />
+        <MarcoAvatar skin="detetive" size={150} title="Marcobô Detetive" />
       </div>
       <div>
         <h2 className="text-xl font-semibold text-ink">Nenhuma tarefa por enquanto</h2>
         <p className="mt-1 text-ink-muted">
-          O Marco Detetive revirou tudo, até embaixo do tapete, e não achou nenhuma. Quando seu professor passar uma tarefa,
+          O Marcobô Detetive revirou tudo, até embaixo do tapete, e não achou nenhuma. Quando seu professor passar uma tarefa,
           ela aparece aqui. Enquanto isso:
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">

@@ -3,6 +3,7 @@
 import unicodedata
 from datetime import timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import hash_password
@@ -76,14 +77,36 @@ def load_graph_and_content(db: Session) -> None:
                                validated_at=utcnow() if x.trust == "gerado_validado" else None,
                                validated_by="prof-ana" if x.trust == "gerado_validado" else None))
         for qd in seed.questions:
-            question = Question(
-                id=qd.id, stem=qd.stem, kind="multipla_escolha" if qd.options else "numerica",
-                options=list(qd.options) if qd.options else None, answer=qd.answer, solution=qd.solution,
-                difficulty=qd.difficulty, source=qd.source,
-            )
-            question.skills = [QuestionSkill(node_id=node, weight=w, position=i) for i, (node, w) in enumerate(qd.skills)]
-            db.add(question)
+            db.add(_question(qd))
     db.flush()
+
+
+def _question(qd) -> Question:
+    question = Question(
+        id=qd.id, stem=qd.stem, kind="multipla_escolha" if qd.options else "numerica",
+        options=list(qd.options) if qd.options else None, answer=qd.answer, solution=qd.solution,
+        difficulty=qd.difficulty, source=qd.source,
+    )
+    question.skills = [QuestionSkill(node_id=node, weight=w, position=i) for i, (node, w) in enumerate(qd.skills)]
+    return question
+
+
+def sync_questions(db: Session) -> int:
+    """Insere as questões curadas do seed que ainda não existem no banco (idempotente).
+
+    Bancos criados antes de uma ampliação do banco de questões recebem as novas na subida
+    da API, sem recriar nada nem tocar no que já existe (respostas, revisões, gerados).
+    """
+    existing = set(db.scalars(select(Question.id)).all())
+    added = 0
+    for seed in SEEDS:
+        for qd in seed.questions:
+            if qd.id not in existing:
+                db.add(_question(qd))
+                added += 1
+    if added:
+        db.commit()
+    return added
 
 
 def _slug(name: str) -> str:

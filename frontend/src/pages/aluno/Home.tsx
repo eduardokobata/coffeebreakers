@@ -90,7 +90,7 @@ export default function Home() {
             </span>
           </p>
           <p className="mt-1 text-xs text-white/70">
-            Chispas animam a jornada e liberam skins do Marco. Seu domínio sobe acertando questões.
+            Chispas animam a jornada e liberam skins do Marcobô. Seu domínio sobe acertando questões.
           </p>
         </div>
       </section>
@@ -166,7 +166,7 @@ export default function Home() {
           <div key={d.id} className="m-rise" style={rise(220 + i * 60)}>
           <Card className="p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold text-ink">{d.title}</h2>
+              <h2 className="section-mark text-xl font-semibold text-ink">{d.title}</h2>
               <Link to={`/aluno/trilhas/${d.id}`} className="text-sm font-semibold text-primary-ink hover:underline">
                 Ver trilha
               </Link>

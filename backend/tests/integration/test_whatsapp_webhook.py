@@ -219,3 +219,23 @@ def test_long_unknown_word_does_not_overflow_the_audit_column(db_session):
     assert status == "processado"
     assert reply.startswith("Não entendi")
     assert len(db_session.get(WhatsAppInboundMessage, "long-1").command) <= 32
+
+
+def test_batched_or_odd_payloads_are_ignored_instead_of_crashing(db_session):
+    settings = get_settings()
+    saved = settings.whatsapp_webhook_secret, settings.evolution_instance
+    settings.whatsapp_webhook_secret, settings.evolution_instance = "segredo", "estudo"
+    fake = FakeEvolution()
+    set_client(fake)
+    try:
+        batch = {"instance": "estudo", "event": "messages.upsert", "data": [
+            {"key": {"id": "h1", "remoteJid": JID, "fromMe": False}, "message": {"conversation": "COMEÇAR"}},
+        ]}
+        assert evolution_webhook("segredo", batch, db_session) == {"status": "ignorado"}
+        assert evolution_webhook("segredo", [batch], db_session) == {"status": "ignorado"}
+        odd = {"instance": "estudo", "data": {"key": ["x"], "message": "texto"}}
+        assert evolution_webhook("segredo", odd, db_session) == {"status": "ignorado"}
+        assert fake.sent == []
+    finally:
+        settings.whatsapp_webhook_secret, settings.evolution_instance = saved
+        set_client(None)

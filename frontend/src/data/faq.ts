@@ -51,7 +51,7 @@ export const FAQ: FaqSection[] = [
         id: "proxima-questao",
         question: "Como o Marco escolhe a próxima questão?",
         answer: [
-          "Cada resposta atualiza a estimativa de domínio de cada habilidade. Quando o aluno erra, o Marco verifica se a dificuldade vem de uma base anterior (por exemplo, frações antes de equações) e abre uma revisão dessa base antes de seguir.",
+          "Cada resposta atualiza a estimativa de domínio de cada habilidade. Quando o aluno erra, o Marco verifica se a dificuldade vem de uma base anterior e abre uma revisão dessa base antes de seguir.",
         ],
       },
       {
@@ -59,51 +59,6 @@ export const FAQ: FaqSection[] = [
         question: "O que é o teste de nivelamento?",
         answer: [
           "Um teste curto no primeiro acesso, que estima o que o aluno já sabe e monta a trilha inicial. Ele não vale nota.",
-        ],
-      },
-    ],
-  },
-  {
-    id: "marco-e-chispas",
-    title: "O Marco, as Chispas e as skins",
-    items: [
-      {
-        id: "quem-e-o-marco",
-        question: "Quem é o Marco?",
-        answer: [
-          "É o robozinho que acompanha o aluno no app e no WhatsApp: cabeça azul, antena com bandeirinha laranja e uma curiosidade que não desliga. Ele comemora os acertos, avisa quando vale revisar uma base e troca de roupa conforme o aluno avança.",
-        ],
-      },
-      {
-        id: "chispas",
-        question: "O que são as Chispas?",
-        answer: [
-          "São os pontos do Marco. O aluno ganha Chispas respondendo questões (mais quando acerta), fazendo as tarefas de casa, terminando minijogos e concluindo habilidades. A cada 250 Chispas, o nível sobe.",
-          "As Chispas animam a jornada, mas não mudam o domínio das habilidades: o domínio só cresce com as respostas certas.",
-        ],
-      },
-      {
-        id: "skins",
-        question: "Como ganho novas skins do Marco?",
-        answer: [
-          "A única forma de ganhar mais skins é fazendo as tarefas e ganhando mais Chispas. Cada skin abre num total de Chispas, e cada uma tem dois desenhos para escolher.",
-        ],
-        list: [
-          { term: "Marco Clássico", text: "desde o primeiro dia" },
-          { term: "Marco Explorador", text: "150 Chispas" },
-          { term: "Marco Cientista", text: "400 Chispas" },
-          { term: "Marco Astronauta", text: "750 Chispas" },
-          { term: "Marco Karateca", text: "1.250 Chispas" },
-          { term: "Marco Gamer", text: "1.750 Chispas" },
-          { term: "Marco Detetive", text: "2.500 Chispas" },
-          { term: "Marco Músico", text: "3.250 Chispas" },
-        ],
-      },
-      {
-        id: "foto-propria",
-        question: "Posso usar uma foto minha no perfil?",
-        answer: [
-          "Não. A foto de perfil do aluno é sempre o Marco com uma das skins. Não dá para enviar arquivo, usar a câmera nem colar link de imagem, e assim nenhuma criança precisa mostrar o rosto no app.",
         ],
       },
     ],

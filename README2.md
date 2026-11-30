@@ -217,7 +217,7 @@ Os jogos são **modelos** (mecânicas), nunca código gerado. Cada variação é
 - **Chispas e nível.** Chispas por questão e tarefa (+10 acerto, +3 esforço, +50 por nó concluído) e por jogo (5 + 15 × placar); um nível a cada 250 Chispas.
 - **Sequência diária.** Dias seguidos com atividade, no fuso de Brasília; segue viva até o fim do dia seguinte.
 - **Conquistas.** 9 conquistas, entre elas: primeiro passo, trilha montada, detetive das bases (revisão concluída), 5 e 10 habilidades, primeiro jogo, 3 e 7 dias seguidos, e nível 3.
-- **Foto de perfil: o Marco e suas skins.** A foto do aluno é sempre o Marco, um robozinho desenhado em SVG (`frontend/src/components/Marco.tsx`), numa das 8 skins, cada uma em versão padrão e feminina: Clássico (livre), Explorador (150 Chispas), Cientista (400), Astronauta (750), Karateca (1.250), Gamer (1.750), Detetive (2.500) e Músico (3.250). A **única forma de liberar skins é juntar Chispas**; as conquistas continuam, mas não liberam skins. O valor salvo é `<skin>-<p|f>` (`app/domain/gamification.py`, `SKINS`); o backend recusa qualquer outra coisa (emoji, URL, `data:`), então não há envio de foto própria. A migração `20261130_01_skins_do_marco` troca avatares antigos (emojis) pelo Marco Clássico.
+- **Foto de perfil: o Marcobô e suas skins.** A foto do aluno é sempre o Marcobô, o robozinho do Marco desenhado em SVG (`frontend/src/components/Marco.tsx`), numa das 8 skins, cada uma em versão padrão e feminina: Clássico (livre), Explorador (150 Chispas), Cientista (400), Astronauta (750), Karateca (1.250), Gamer (1.750), Detetive (2.500) e Músico (3.250). A **única forma de liberar skins é juntar Chispas**; as conquistas continuam, mas não liberam skins. O valor salvo é `<skin>-<p|f>` (`app/domain/gamification.py`, `SKINS`); o backend recusa qualquer outra coisa (emoji, URL, `data:`), então não há envio de foto própria. A migração `20261130_01_skins_do_marco` troca avatares antigos (emojis) pelo Marcobô Clássico.
 - **Uso dos recursos.** Fica registrado em `EngagementEvent` (questão, minijogo, revisão, desbloqueio, sequência, avatar). `GET /api/metricas/engajamento`, para o professor (alunos das turmas dele) ou a equipe da escola (a escola toda), mostra:
   - popularidade por recurso;
   - **retenção semanal**;
@@ -239,7 +239,7 @@ Os jogos são **modelos** (mecânicas), nunca código gerado. Cada variação é
 | `POST /api/minijogos/{id}/palpite` | Palavra secreta: cores de cada letra |
 | `POST /api/minijogos/{id}/finalizar` | Placar, Chispas, atualização com peso reduzido, desafio final e conquistas |
 | `POST /api/minijogos/{id}/desafio` | Resposta do desafio final (BKT normal) |
-| `GET /api/alunos/{id}/conquistas` · `PUT /api/alunos/eu/avatar` | Conquistas, sequência, skins do Marco (`skins`: liberada, Chispas e nível de cada uma) e troca da foto de perfil |
+| `GET /api/alunos/{id}/conquistas` · `PUT /api/alunos/eu/avatar` | Conquistas, sequência, skins do Marcobô (`skins`: liberada, Chispas e nível de cada uma) e troca da foto de perfil |
 | `GET /api/estudo/limites` | Estado dos ganchos de limite |
 | `GET /api/metricas/engajamento` | Métricas do piloto (professor ou equipe) |
 

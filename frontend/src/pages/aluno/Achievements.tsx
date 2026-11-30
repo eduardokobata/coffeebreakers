@@ -70,7 +70,7 @@ export default function Achievements() {
           </Button>
         </div>
         <p className="mt-5 rounded-2xl bg-raised px-4 py-3 text-sm text-ink-muted">
-          <strong className="text-ink">Chispas animam a jornada:</strong> sobem seu nível e liberam skins do Marco. Elas não
+          <strong className="text-ink">Chispas animam a jornada:</strong> sobem seu nível e liberam skins do Marcobô. Elas não
           mudam o seu domínio das habilidades, que só cresce quando você acerta questões.
         </p>
       </Card>

@@ -370,32 +370,76 @@ export interface HomeworkDetail extends HomeworkSummary {
   })[];
 }
 
+export interface PersonRef {
+  id: string;
+  name: string;
+  avatar: string;
+}
+
+export interface ClassStudentRow {
+  id: string;
+  name: string;
+  /** Chispas acumuladas. */
+  xp: number;
+  /** Foto de perfil do aluno: "<skin>-<p|f>". */
+  avatar: string;
+  placement_status: string;
+  chapters: Record<string, number>;
+  mastery_avg: number;
+  completed_nodes: number;
+  remediation_nodes: number;
+  days_since_last_activity: number | null;
+  open_review: string | null;
+  /** Habilidades liberadas com domínio baixo/intermediário fora do reforço. */
+  risk_nodes: number;
+  at_risk: boolean;
+  /** Muitas tentativas num mesmo nó, nos últimos 30 dias, sem concluir. */
+  stuck: { node_id: string; title: string; attempts: number; mastery: number }[];
+  active_days_week: number;
+  homework: { assigned: number; completed: number };
+  whatsapp: string | null;
+}
+
+export interface NodeRefShort {
+  id: string;
+  title: string;
+  chapter: string;
+}
+
 export interface ClassDashboard {
   class: { id: string; name: string; grade: number; size: number; consented: number; max_size: number };
-  chapters: { id: string; title: string; discipline: string; class_mastery: number }[];
-  students: {
+  chapters: {
     id: string;
-    name: string;
-    xp: number;
-    /** Foto de perfil do aluno: "<skin>-<p|f>". */
-    avatar: string;
-    placement_status: string;
-    chapters: Record<string, number>;
-    completed_nodes: number;
-    remediation_nodes: number;
-    days_since_last_activity: number | null;
-    open_review: string | null;
+    title: string;
+    discipline: string;
+    class_mastery: number;
+    min: number;
+    max: number;
+    below_low: number;
   }[];
+  students: ClassStudentRow[];
   gaps: {
     node_id: string;
     title: string;
     chapter: string;
     students: string[];
-    people: { id: string; name: string; avatar: string }[];
+    people: PersonRef[];
     count: number;
     from_diagnosis: number;
     in_remediation: number;
   }[];
+  bottlenecks: { base: NodeRefShort; count: number; people: PersonRef[]; targets: NodeRefShort[]; cross_chapter: boolean }[];
+  skills: (NodeRefShort & { count: number; share: number; people: PersonRef[] })[];
+  regularity: { label: string; students: number }[];
+  homework_adherence: { assigned: number; completed: number; rate: number | null; overdue: number };
+  status: {
+    placement_done: number;
+    placement_pending: number;
+    consent_pending: number;
+    consent_pending_names: string[];
+    whatsapp_linked: number;
+  };
+  thresholds: { low: number; intermediate: number; stuck_attempts: number };
   homeworks: HomeworkSummary[];
 }
 

@@ -9,7 +9,7 @@ import { avatarName, Chispas, ChispaIcon, MarcoAvatar, parseAvatar, SKIN_INFO, t
 import { BarFill, Button, ErrorBox } from "./ui";
 
 /**
- * Troca da foto de perfil do aluno. A foto é sempre o Marco com uma skin, num dos dois
+ * Troca da foto de perfil do aluno. A foto é sempre o Marcobô com uma skin, num dos dois
  * desenhos da skin (mostrados sem legenda): não há envio de arquivo, câmera nem link externo
  * (o backend também recusa).
  * Skins bloqueadas aparecem em silhueta, com o total de Chispas que falta.
@@ -100,7 +100,7 @@ export function AvatarPicker({
             <h2 id="foto-titulo" className="text-xl font-semibold text-ink">
               Escolha sua foto de perfil
             </h2>
-            <p className="mt-0.5 text-sm text-ink-muted">Sua foto é sempre o Marco. Escolha a skin e o desenho de que mais gostar.</p>
+            <p className="mt-0.5 text-sm text-ink-muted">Sua foto é sempre o Marcobô. Escolha a skin e o desenho de que mais gostar.</p>
           </div>
           <button
             type="button"
@@ -138,7 +138,7 @@ export function AvatarPicker({
               </h3>
               <p className="mt-1 text-sm text-ink-muted">
                 Não é possível enviar foto, usar a câmera nem colar link de imagem. Aqui ninguém precisa mostrar o rosto: quem
-                aparece é o Marco.
+                aparece é o Marcobô.
               </p>
             </section>
           </div>
@@ -165,7 +165,7 @@ export function AvatarPicker({
             </div>
           )}
 
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2" aria-label="Skins do Marco">
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2" aria-label="Skins do Marcobô">
             {skins.map((s) => (
               <li key={s.id} className={`rounded-2xl border p-4 ${s.unlocked ? "border-line/70 bg-surface" : "border-dashed border-line bg-raised/50"}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">

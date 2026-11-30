@@ -117,6 +117,60 @@
     radial-gradient(700px 380px at 92% -12%, rgb(var(--color-accent) / 0.07), transparent 70%);
 }
 
+/* Papel quadriculado: grade fina de caderno no topo das telas, que some ao descer.
+   É o fundo do Marco (escola, contas, trilhas), não um gradiente genérico. */
+.paper {
+  position: relative;
+  isolation: isolate;
+}
+.paper::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 560px;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(var(--color-primary) / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--color-primary) / 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+}
+:root[data-theme="dark"] .paper::before {
+  background-image:
+    linear-gradient(rgb(var(--color-primary) / 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--color-primary) / 0.13) 1px, transparent 1px);
+}
+:root[data-contrast="alto"] .paper::before {
+  display: none;
+}
+
+/* Títulos de seção marcados com a bandeirinha da logo. */
+.section-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.section-mark::before {
+  content: "";
+  width: 0.62em;
+  height: 0.8em;
+  flex: none;
+  background: rgb(var(--color-accent));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  border-radius: 2px;
+}
+
+/* Barra de rolagem e seleção no tom do tema (no escuro, nada de trilho branco). */
+:root {
+  scrollbar-color: rgb(var(--color-line)) transparent;
+}
+:root[data-theme="dark"] ::selection {
+  background: rgb(var(--color-accent) / 0.35);
+}
+
 /* Fio de marca sob os cabeçalhos: cobalto que passa ao laranja e some. */
 .brand-rule {
   position: relative;

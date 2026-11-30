@@ -54,7 +54,7 @@ class StudentProfile(Base):
     grade: Mapped[int] = mapped_column(Integer)  # ano escolar (6..9)
     placement_status: Mapped[str] = mapped_column(String(20), default="pendente")
     xp: Mapped[int] = mapped_column(Integer, default=0)
-    # Foto de perfil: o Marco com uma skin, "<skin>-<p|f>" (app/domain/gamification.py, SKINS).
+    # Foto de perfil: o Marcobô com uma skin, "<skin>-<p|f>" (app/domain/gamification.py, SKINS).
     avatar: Mapped[str] = mapped_column(String(16), default="classico-p")
 
     user: Mapped[User] = relationship(back_populates="student_profile", foreign_keys=[user_id])

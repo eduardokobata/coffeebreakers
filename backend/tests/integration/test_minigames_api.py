@@ -178,7 +178,7 @@ def test_seeded_variants_are_all_playable(api, db_session):
 def test_skins_unlock_as_chispas_grow(api, db_session):
     from app.models import StudentProfile
     profile = db_session.get(StudentProfile, "aluno-bia")
-    profile.xp = 760  # passou dos 750 do Marco Astronauta
+    profile.xp = 760  # passou dos 750 do Marcobô Astronauta
     db_session.commit()
     bia = api.login("bia@aluno.demo")
     res = api.client.put("/api/alunos/eu/avatar", json={"avatar": "astronauta-f"}, headers=bia)

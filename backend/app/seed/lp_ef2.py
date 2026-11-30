@@ -459,4 +459,8 @@ extra_content = [
     ),
 ]
 
+from app.seed.more_questions import LP as _MORE_QUESTIONS  # noqa: E402 (questões extras, todas de múltipla escolha)
+
+questions += _MORE_QUESTIONS
+
 SEED = DisciplineSeed(chapters, sections, nodes, edges, questions, extra_content)

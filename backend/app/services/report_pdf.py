@@ -9,7 +9,8 @@ import math
 
 from fpdf import FPDF
 
-BLUE = (42, 120, 214)
+BLUE = (37, 99, 235)
+LIGHT_BLUE = (191, 219, 254)
 TRACK = (226, 232, 240)
 INK = (11, 11, 11)
 MUTED = (82, 81, 78)
@@ -153,30 +154,122 @@ def student_report(report: dict, student_name: str, grade: int | None) -> bytes:
     return bytes(pdf.output())
 
 
+def _range_bar(pdf: FPDF, label: str, low: float, mid: float, high: float, right: str) -> None:
+    """Faixa mínimo-máximo do domínio de um capítulo, com a média marcada."""
+    x, w = pdf.l_margin, pdf.w - pdf.l_margin - pdf.r_margin
+    pdf.set_font("Helvetica", "", 10)
+    pdf.cell(w * 0.6, 5, latin1(label))
+    pdf.set_text_color(*MUTED)
+    pdf.cell(w * 0.4, 5, latin1(right), align="R", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(*INK)
+    by = pdf.get_y() + 0.5
+    pdf.set_fill_color(*TRACK)
+    pdf.rect(x, by, w, 2.5, style="F")
+    pdf.set_fill_color(*LIGHT_BLUE)
+    pdf.rect(x + w * low, by, max(0.6, w * (high - low)), 2.5, style="F")
+    pdf.set_fill_color(*BLUE)
+    pdf.rect(x + w * mid - 0.8, by - 0.8, 1.6, 4.1, style="F")
+    pdf.set_draw_color(*MUTED)
+    pdf.line(x + w * 0.5, by - 0.8, x + w * 0.5, by + 3.3)
+    pdf.set_y(by + 5)
+
+
+def _para(pdf: FPDF, text: str, size: int = 10) -> None:
+    pdf.set_font("Helvetica", "", size)
+    pdf.multi_cell(0, 5, latin1(text), new_x="LMARGIN", new_y="NEXT")
+
+
+def _pct(v: float) -> str:
+    return f"{round(v * 100)}%"
+
+
 def class_report(dashboard: dict, teacher_name: str, day: str) -> bytes:
     cls = dashboard["class"]
+    students = dashboard["students"]
+    n = len(students)
     pdf = _new(f"Turma {cls['name']}: relatório da turma",
                f"Professor(a) {teacher_name} · {day} · {cls['consented']} alunos com consentimento")
-    _heading(pdf, "Domínio médio por capítulo")
+
+    # Resumo executivo: o que pede ação primeiro.
+    at_risk = [s for s in students if s.get("at_risk")]
+    away5 = [s for s in students if s["days_since_last_activity"] is None or s["days_since_last_activity"] >= 5]
+    regular = sum(1 for s in students if s.get("active_days_week", 0) >= 3)
+    adherence = dashboard.get("homework_adherence") or {}
+    status = dashboard.get("status") or {}
+    _heading(pdf, "Resumo")
+    lines = [
+        f"{len(at_risk)} aluno(s) com domínio baixo ou intermediário ainda sem reforço ativo.",
+        f"{len(away5)} aluno(s) sem atividade há 5 dias ou mais.",
+        f"{regular} de {n} aluno(s) praticaram em 3 dias ou mais na última semana.",
+    ]
+    if adherence.get("rate") is not None:
+        lines.append(f"Tarefas: {adherence['completed']} de {adherence['assigned']} entregas concluídas "
+                     f"({_pct(adherence['rate'])}); {adherence.get('overdue', 0)} tarefa(s) vencida(s) com pendências.")
+    if status:
+        lines.append(f"Nivelamento concluído por {status.get('placement_done', 0)} aluno(s); "
+                     f"{status.get('placement_pending', 0)} pendente(s); "
+                     f"{status.get('consent_pending', 0)} aguardando autorização do responsável.")
+    for line in lines:
+        _para(pdf, f"- {line}")
+
+    _heading(pdf, "Domínio por capítulo: mínimo, média e máximo")
+    _para(pdf, "A faixa clara vai do menor ao maior domínio da turma; o traço azul é a média.", 9)
+    pdf.ln(1)
     for c in dashboard["chapters"]:
-        _bar(pdf, c["title"], c["class_mastery"], f"{round(c['class_mastery'] * 100)}%")
+        low, high = c.get("min", c["class_mastery"]), c.get("max", c["class_mastery"])
+        below = c.get("below_low", 0)
+        right = f"mín. {_pct(low)} · média {_pct(c['class_mastery'])} · máx. {_pct(high)}"
+        if below:
+            right += f" · {below} abaixo de 50%"
+        _range_bar(pdf, c["title"], low, c["class_mastery"], high, right)
+
+    _heading(pdf, "Habilidades com mais alunos em domínio baixo")
+    skills = dashboard.get("skills") or []
+    if not skills:
+        _para(pdf, "Nenhuma habilidade liberada com domínio abaixo de 50%.")
+    for sk in skills[:8]:
+        names = ", ".join(p["name"] for p in sk["people"])
+        _para(pdf, f"- {sk['id']} {sk['title']} ({sk['chapter']}): {sk['count']} aluno(s), {_pct(sk['share'])} da turma - {names}")
+
+    bottlenecks = dashboard.get("bottlenecks") or []
+    if bottlenecks:
+        _heading(pdf, "Gargalos de pré-requisito")
+        for b in bottlenecks:
+            targets = ", ".join(t["title"] for t in b["targets"])
+            names = ", ".join(p["name"] for p in b["people"])
+            _para(pdf, f"- {b['base']['title']} ({b['base']['id']}) trava {targets}: {b['count']} aluno(s) - {names}")
+
     _heading(pdf, "Lacunas da turma em destaque")
     if not dashboard["gaps"]:
-        pdf.multi_cell(0, 5, latin1("Nenhuma lacuna recorrente nos últimos 30 dias."), new_x="LMARGIN", new_y="NEXT")
+        _para(pdf, "Nenhuma lacuna recorrente nos últimos 30 dias.")
     for g in dashboard["gaps"]:
-        pdf.multi_cell(0, 5, latin1(f"- {g['node_id']} {g['title']} ({g['chapter']}): {g['count']} aluno(s) - "
-                                    f"{', '.join(g['students'])}"), new_x="LMARGIN", new_y="NEXT")
+        _para(pdf, f"- {g['node_id']} {g['title']} ({g['chapter']}): {g['count']} aluno(s) - {', '.join(g['students'])}")
+
+    _heading(pdf, "Alertas")
+    stuck = [(s["name"], x) for s in students for x in s.get("stuck", [])]
+    if away5:
+        _para(pdf, "- Sem atividade há 5 dias ou mais: " + ", ".join(s["name"] for s in away5) + ".")
+    if stuck:
+        _para(pdf, "- Muitas tentativas sem avançar: " + "; ".join(
+            f"{name} em {x['title']} ({x['attempts']} tentativas)" for name, x in stuck) + ".")
+    for h in dashboard.get("homeworks", []):
+        if h["targets"] and h["completed"] < h["targets"]:
+            _para(pdf, f"- Tarefa \"{h['title']}\": {h['completed']} de {h['targets']} concluíram.")
+    if not (away5 or stuck or any(h["targets"] and h["completed"] < h["targets"] for h in dashboard.get("homeworks", []))):
+        _para(pdf, "Nenhum alerta no momento.")
+
     _heading(pdf, "Alunos")
     pdf.set_font("Helvetica", "B", 9)
-    widths = (70, 30, 30, 50)
-    for w, h in zip(widths, ("Aluno", "Concluídas", "Em reforço", "Última atividade")):
+    widths = (62, 26, 24, 26, 42)
+    for w, h in zip(widths, ("Aluno", "Domínio médio", "Em reforço", "Dias ativos (7)", "Última atividade")):
         pdf.cell(w, 6, latin1(h), border="B")
     pdf.ln()
     pdf.set_font("Helvetica", "", 9)
-    for s in dashboard["students"]:
+    for s in students:
         days = s["days_since_last_activity"]
         last = "sem atividade" if days is None else "hoje" if days == 0 else f"há {days} dia(s)"
-        for w, v in zip(widths, (s["name"], str(s["completed_nodes"]), str(s["remediation_nodes"]), last)):
+        row = (s["name"], _pct(s.get("mastery_avg", 0)), str(s["remediation_nodes"]), str(s.get("active_days_week", 0)), last)
+        for w, v in zip(widths, row):
             pdf.cell(w, 6, latin1(v))
         pdf.ln()
     return bytes(pdf.output())
