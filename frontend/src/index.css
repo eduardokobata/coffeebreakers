@@ -584,6 +584,64 @@ a:active > [data-card],
   text-underline-offset: 3px;
 }
 
+/* Mapa da trilha: cada nó é um botão redondo com "base" (sombra sólida) que afunda ao apertar. */
+.m-trail-node {
+  background: var(--node);
+  box-shadow:
+    inset 0 -5px 0 rgb(0 0 0 / 0.18),
+    0 4px 0 color-mix(in srgb, var(--node) 70%, #000);
+  transition:
+    transform var(--m-press, 90ms) var(--ease-ui, ease),
+    box-shadow var(--m-press, 90ms) var(--ease-ui, ease);
+}
+.m-trail-node:hover {
+  filter: brightness(1.05);
+}
+.m-trail-node:active {
+  transform: translate(-50%, calc(-50% + 3px));
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 0.18),
+    0 1px 0 color-mix(in srgb, var(--node) 70%, #000);
+}
+/* O nó atual respira com um halo, para achar onde parou. */
+@keyframes m-trail-pulse {
+  0% {
+    outline: 0 solid color-mix(in srgb, var(--node) 55%, transparent);
+    outline-offset: 2px;
+  }
+  100% {
+    outline: 14px solid transparent;
+    outline-offset: 4px;
+  }
+}
+.m-trail-pulse {
+  animation: m-trail-pulse 1.8s var(--ease-ui, ease-out) infinite;
+}
+/* Balão "Começar/Continuar" que flutua em cima do nó atual. */
+@keyframes m-trail-here {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, -4px);
+  }
+}
+.m-trail-here {
+  animation: m-trail-here 1.6s ease-in-out infinite;
+}
+:root[data-motion="reduzido"] :is(.m-trail-pulse, .m-trail-here) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.m-trail-pulse, .m-trail-here) {
+    animation: none !important;
+  }
+  .m-trail-node:active {
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Menos movimento: pelo sistema ou pela escolha no app. As cores ainda mudam;
    nada se desloca. Os jogos ([data-game]) mantêm a mecânica deles. */
 @media (prefers-reduced-motion: reduce) {

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useAuth } from "../../auth";
 import { IconChevron } from "../../components/icons";
+import { TrailMap } from "../../components/TrailMap";
 import { Badge, CodeBadge, ErrorBox, MasteryBar, Spinner, Tabs, stateInfo } from "../../components/ui";
 import { DISCIPLINES, pct, useApi } from "../../hooks";
 import type { NodeState, Progress, TreeChapter } from "../../types";
@@ -31,6 +32,17 @@ function StateDot({ state, size = 28 }: { state: NodeState; size?: number }) {
   );
 }
 
+type View = "mapa" | "lista";
+const VIEW_KEY = "trilhas:visao";
+
+function savedView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "lista" ? "lista" : "mapa";
+  } catch {
+    return "mapa";
+  }
+}
+
 /** Grafo da disciplina como trilha: Capítulo > Seção > Habilidade, com estado e domínio de cada uma. */
 export default function Trilhas() {
   const { disciplina = "matematica" } = useParams();
@@ -39,6 +51,16 @@ export default function Trilhas() {
   const tree = useApi<TreeChapter[]>(`/api/grafo/${disciplina}/arvore`);
   const progress = useApi<Progress>(`/api/alunos/${me!.user.id}/progresso`);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [view, setViewState] = useState<View>(savedView);
+  const [filter, setFilter] = useState<NodeState | null>(null);
+  const setView = (v: View) => {
+    setViewState(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* sem armazenamento: vale só nesta visita */
+    }
+  };
 
   const ready = tree.data && progress.data;
   const nodes = ready ? tree.data!.flatMap((ch) => ch.sections.flatMap((s) => s.nodes)) : [];
@@ -47,6 +69,8 @@ export default function Trilhas() {
     if (st) acc[st] = (acc[st] ?? 0) + 1;
     return acc;
   }, {});
+  const toReview = ready ? nodes.filter((n) => progress.data!.nodes[n.id]?.state === "concluido_enfraquecendo") : [];
+  const matches = (id: string) => !filter || progress.data!.nodes[id]?.state === filter;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -55,37 +79,118 @@ export default function Trilhas() {
           <h1 className="text-2xl font-semibold text-ink">Trilhas</h1>
           <p className="mt-1 text-sm text-ink-muted">Cada habilidade abre quando as bases dela chegam a 80% de domínio.</p>
         </div>
-        <div className="w-full sm:w-80">
-          <Tabs
-            label="Disciplina"
-            tabs={DISCIPLINES.map((d) => ({ id: d.id, label: d.title }))}
-            value={disciplina}
-            onChange={(id) => navigate(`/aluno/trilhas/${id}`)}
-          />
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <div className="sm:w-80">
+            <Tabs
+              label="Disciplina"
+              tabs={DISCIPLINES.map((d) => ({ id: d.id, label: d.title }))}
+              value={disciplina}
+              onChange={(id) => {
+                setFilter(null);
+                navigate(`/aluno/trilhas/${id}`);
+              }}
+            />
+          </div>
+          <div className="sm:w-44">
+            <Tabs<View>
+              label="Visualização"
+              tabs={[
+                { id: "mapa", label: "Mapa" },
+                { id: "lista", label: "Lista" },
+              ]}
+              value={view}
+              onChange={setView}
+            />
+          </div>
         </div>
       </div>
 
       {(tree.loading || progress.loading) && <Spinner />}
       {(tree.error || progress.error) && <ErrorBox message="Não foi possível carregar a trilha." />}
 
+      {ready && toReview.length > 0 && (
+        <section
+          aria-labelledby="para-revisar"
+          className="m-rise rounded-3xl border border-[#fab219]/50 bg-[#fab219]/10 p-5 sm:p-6"
+          style={{ "--d": "40ms" } as CSSProperties}
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="para-revisar" className="flex items-center gap-2 font-semibold text-ink">
+              <StateDot state="concluido_enfraquecendo" size={24} />
+              {toReview.length === 1 ? "1 habilidade pede revisão" : `${toReview.length} habilidades pedem revisão`}
+            </h2>
+            <p className="text-sm text-ink-muted">Você já concluiu, mas o domínio está caindo. Uma rodada rápida resolve.</p>
+          </div>
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+            {toReview.slice(0, 6).map((n) => (
+              <li key={n.id}>
+                <Link
+                  to={`/aluno/estudar?no=${n.id}`}
+                  className="m-lift flex items-center justify-between gap-3 rounded-2xl border border-line/70 bg-surface px-4 py-3 hover:border-[#fab219]"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-ink">{n.title}</span>
+                    <span className="text-xs tabular-nums text-ink-muted">{pct(progress.data!.nodes[n.id].mastery)} de domínio</span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-[#fab219] px-3 py-1 text-xs font-bold text-[#1c1406]">Revisar</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {toReview.length > 6 && (
+            <button type="button" className="mt-3 text-sm font-semibold text-primary-ink" onClick={() => setFilter("concluido_enfraquecendo")}>
+              Ver todas as {toReview.length} na trilha
+            </button>
+          )}
+        </section>
+      )}
+
       {ready && (
-        <ul className="m-rise flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-muted" aria-label="Legenda e contagem" style={{ "--d": "60ms" } as CSSProperties}>
-          {STATE_ORDER.filter((s) => counts[s]).map((s) => (
-            <li key={s} className="flex items-center gap-2">
-              <StateDot state={s} size={20} />
-              {stateInfo(s).label}
-              <span className="font-semibold tabular-nums text-ink">{counts[s]}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="m-rise flex flex-wrap items-center gap-2 text-sm" style={{ "--d": "60ms" } as CSSProperties}>
+          <span className="mr-1 text-ink-muted">{view === "mapa" ? "Destacar:" : "Mostrar:"}</span>
+          {STATE_ORDER.filter((s) => counts[s]).map((s) => {
+            const on = filter === s;
+            return (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setFilter(on ? null : s)}
+                className={`m-press flex items-center gap-2 rounded-full border px-3 py-1.5 transition-colors ${
+                  on ? "border-ink/40 bg-raised text-ink" : "border-line/70 text-ink-muted hover:bg-raised/60"
+                }`}
+              >
+                <StateDot state={s} size={18} />
+                {stateInfo(s).label}
+                <span className="font-semibold tabular-nums text-ink">{counts[s]}</span>
+              </button>
+            );
+          })}
+          {filter && (
+            <button type="button" className="px-2 py-1.5 font-semibold text-primary-ink" onClick={() => setFilter(null)}>
+              Limpar
+            </button>
+          )}
+        </div>
+      )}
+
+      {ready && view === "mapa" && (
+        <TrailMap
+          tree={tree.data!}
+          progress={progress.data!.nodes}
+          chapterMastery={Object.fromEntries(progress.data!.chapters.map((c) => [c.id, c.mastery]))}
+          highlight={filter}
+        />
       )}
 
       {ready &&
+        view === "lista" &&
         tree.data!.map((ch, i) => {
           const chMastery = progress.data!.chapters.find((c) => c.id === ch.id)?.mastery ?? 0;
           const chNodes = ch.sections.flatMap((s) => s.nodes);
           const done = chNodes.filter((n) => progress.data!.nodes[n.id]?.state === "concluido").length;
           const isOpen = open[ch.id] ?? true;
+          if (filter && !chNodes.some((n) => matches(n.id))) return null;
           return (
             <section
               key={ch.id}
@@ -127,17 +232,19 @@ export default function Trilhas() {
 
               {isOpen && (
                 <div className="space-y-6 border-t border-line/70 px-5 pb-6 pt-5 sm:px-6">
-                  {ch.sections.map((sec) => (
+                  {ch.sections
+                    .filter((sec) => sec.nodes.some((n) => matches(n.id)))
+                    .map((sec) => (
                     <div key={sec.id}>
                       <h3 className="mb-3 text-sm font-semibold text-ink-muted">
                         {sec.title}
                         {sec.campo && <span className="font-normal"> · campo {sec.campo}</span>}
                       </h3>
                       <ol className="relative">
-                        {sec.nodes.map((n, i) => {
+                        {sec.nodes.filter((n) => matches(n.id)).map((n, i, shown) => {
                           const p = progress.data!.nodes[n.id];
                           const cross = n.prerequisites.filter((pre) => pre.cross_chapter);
-                          const last = i === sec.nodes.length - 1;
+                          const last = i === shown.length - 1;
                           return (
                             <li key={n.id} className="relative flex gap-4 pb-2">
                               {/* Linha que liga uma habilidade à seguinte. */}
@@ -145,15 +252,27 @@ export default function Trilhas() {
                               <div className="pt-3">
                                 <StateDot state={p.state} />
                               </div>
-                              <Link
-                                to={`/aluno/no/${n.id}`}
-                                className={`m-lift block min-w-0 flex-1 rounded-2xl border border-transparent p-3 transition-colors hover:bg-raised/70 ${
+                              {/* Card inteiro leva à habilidade (link esticado); "Revisar" é um link à parte, por cima. */}
+                              <div
+                                className={`m-lift relative min-w-0 flex-1 rounded-2xl border p-3 transition-colors hover:bg-raised/70 ${
                                   p.state === "bloqueado" ? "opacity-75" : ""
-                                }`}
+                                } ${p.state === "concluido_enfraquecendo" ? "border-[#fab219]/50 bg-[#fab219]/5" : "border-transparent"}`}
                               >
                                 <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                                  <span className="font-medium text-ink">{n.title}</span>
-                                  <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{pct(p.mastery)}</span>
+                                  <Link to={`/aluno/no/${n.id}`} className="font-medium text-ink after:absolute after:inset-0 after:rounded-2xl">
+                                    {n.title}
+                                  </Link>
+                                  <span className="flex shrink-0 items-center gap-2">
+                                    {p.state === "concluido_enfraquecendo" && (
+                                      <Link
+                                        to={`/aluno/estudar?no=${n.id}`}
+                                        className="m-press relative z-10 rounded-full bg-[#fab219] px-3 py-1 text-xs font-bold text-[#1c1406] hover:brightness-95"
+                                      >
+                                        <span aria-hidden>↺ </span>Revisar
+                                      </Link>
+                                    )}
+                                    <span className="text-sm font-semibold tabular-nums text-ink">{pct(p.mastery)}</span>
+                                  </span>
                                 </div>
                                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                                   <span>{stateInfo(p.state).label}</span>
@@ -176,7 +295,7 @@ export default function Trilhas() {
                                     ))}
                                   </p>
                                 )}
-                              </Link>
+                              </div>
                             </li>
                           );
                         })}
