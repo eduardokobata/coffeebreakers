@@ -186,7 +186,7 @@ class SecretWord:
 
     id = "palavra_secreta"
     title = "Palavra secreta"
-    mechanic = "Descubra a palavra pela dica. As cores mostram letras no lugar certo ou em outro lugar. Acentos e ç contam!"
+    mechanic = "Descubra a palavra pela dica. As cores mostram letras no lugar certo ou em outro lugar. Acentos e ç contam."
     modes = {"ortografia": "ortografia"}
 
     def generate(self, mode: str, level: int, rng: random.Random) -> dict[str, Any]:

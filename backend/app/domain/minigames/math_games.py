@@ -37,7 +37,7 @@ class NumberLine:
 
     id = "reta_numerica"
     title = "Reta numérica"
-    mechanic = "Arraste ou toque para colocar cada número no lugar certo da reta. Quanto mais perto, melhor!"
+    mechanic = "Arraste ou toque para colocar cada número no lugar certo da reta. Quanto mais perto, mais pontos."
     modes = {"fracoes": "frações e decimais", "decimais": "números decimais", "inteiros": "números inteiros"}
 
     def generate(self, mode: str, level: int, rng: random.Random) -> dict[str, Any]:
@@ -145,7 +145,7 @@ class MemoryPairsMath:
 
     id = "pares_memoria"
     title = "Pares de memória"
-    mechanic = "Vire duas cartas por vez e encontre os pares que combinam. Tente usar poucas jogadas!"
+    mechanic = "Vire duas cartas por vez e encontre os pares que combinam. Quanto menos jogadas, melhor o placar."
     modes = {"fracao_decimal": "fração e decimal", "equivalentes": "frações equivalentes"}
 
     def generate(self, mode: str, level: int, rng: random.Random) -> dict[str, Any]:

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { api, ApiError } from "../../api";
@@ -53,94 +53,101 @@ export default function Study() {
     }
   };
 
-  if (error) return <ErrorBox message={error} />;
+  if (error) return <div className="mx-auto max-w-2xl"><ErrorBox message={error} /></div>;
   if (!activity) return <Spinner />;
+
+  const Plain = ({ children }: { children: ReactNode }) => (
+    <div className="mx-auto max-w-2xl">
+      <Card className="p-6">{children}</Card>
+    </div>
+  );
 
   if (activity.kind === "nivelamento_pendente")
     return (
-      <Card>
-        <p className="text-slate-700">{activity.message}</p>
+      <Plain>
+        <h1 className="text-xl font-semibold text-ink">Antes de começar: o nivelamento</h1>
+        <p className="mt-1 text-ink-muted">{activity.message}</p>
         <Link to="/aluno/nivelamento">
-          <Button className="mt-3">Fazer o nivelamento</Button>
+          <Button className="mt-4">Fazer o nivelamento</Button>
         </Link>
-      </Card>
+      </Plain>
     );
   if (activity.kind === "pausa")
     return (
-      <Card>
-        <p className="text-lg">⏸️ {activity.message}</p>
-      </Card>
+      <Plain>
+        <h1 className="text-xl font-semibold text-ink">Hora de uma pausa</h1>
+        <p className="mt-1 text-ink-muted">{activity.message}</p>
+      </Plain>
     );
   if (activity.kind === "fim")
     return (
-      <Card>
-        <p className="text-lg">🎉 {activity.message}</p>
-      </Card>
+      <Plain>
+        <h1 className="text-xl font-semibold text-ink">Trilha em dia</h1>
+        <p className="mt-1 text-ink-muted">{activity.message}</p>
+        <Link to="/aluno/jogos">
+          <Button className="mt-4" variant="secondary">
+            Jogar um minijogo
+          </Button>
+        </Link>
+      </Plain>
     );
   if (activity.kind === "bloqueado")
     return (
-      <Card>
-        <h2 className="font-semibold">🔒 {activity.node!.title} ainda está bloqueada</h2>
-        <p className="mt-1 text-sm text-slate-600">Ela abre quando estas bases chegarem a 80%:</p>
-        <ul className="mt-2 space-y-1">
+      <Plain>
+        <h1 className="text-xl font-semibold text-ink">{activity.node!.title} ainda está bloqueada</h1>
+        <p className="mt-1 text-ink-muted">Ela abre quando estas bases chegarem a 80% de domínio:</p>
+        <ul className="mt-3 space-y-1.5">
           {activity.missing!.map((m) => (
             <li key={m.id}>
-              <Link to={`/aluno/no/${m.id}`} className="text-[#1c5cab] underline">
+              <Link to={`/aluno/no/${m.id}`} className="font-medium text-primary-ink underline-offset-4 hover:underline">
                 {m.title}
               </Link>{" "}
-              <span className="text-xs text-slate-500">({m.chapter})</span>
+              <span className="text-sm text-ink-muted">({m.chapter})</span>
             </li>
           ))}
         </ul>
-        <Button className="mt-3" variant="secondary" onClick={() => load(false)}>
+        <Button className="mt-5" variant="secondary" onClick={() => load(false)}>
           Estudar o próximo recomendado
         </Button>
-      </Card>
+      </Plain>
     );
 
   const inReview = activity.kind !== "questao";
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-2xl space-y-4">
       {inReview && activity.diagnosis && (
-        <Card className="border-orange-200 bg-orange-50/60">
-          <p className="mb-2 text-sm font-medium text-slate-900">{activity.banner}</p>
+        <Card tone="warm" className="m-rise relative overflow-hidden pl-6">
+          <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-accent" />
+          <p className="mb-3 font-medium text-ink">{activity.banner}</p>
           <ReviewStepper diagnosis={activity.diagnosis} />
         </Card>
       )}
 
       {activity.kind === "revisao" && activity.explanation && (
-        <Card>
-          <h2 className="mb-2 font-semibold text-slate-900">Relembrando: {activity.node!.title}</h2>
+        <Card tone="cobalt" className="m-rise p-5">
+          <h2 className="mb-2 font-semibold text-ink">Relembrando: {activity.node!.title}</h2>
           <ContentBody item={activity.explanation} />
         </Card>
       )}
 
-      <Card>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-xs uppercase tracking-wide text-slate-500">{activity.node!.chapter}</div>
-            <Link to={`/aluno/no/${activity.node!.id}`} className="font-semibold text-slate-900 hover:underline">
+      <Card className="m-rise p-5 sm:p-7">
+        <div className="mb-6 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm text-ink-muted">{activity.node!.chapter}</div>
+            <Link to={`/aluno/no/${activity.node!.id}`} className="font-semibold text-ink underline-offset-4 hover:underline">
               {activity.node!.title}
             </Link>
           </div>
           {activity.state && <StateChip state={activity.state} small />}
         </div>
-        {!result ? (
-          <QuestionCard question={activity.question!} disabled={busy} onSubmit={submit} />
-        ) : (
-          <Feedback result={result} onNext={() => load(keepFocus && !result.diagnosis)} />
-        )}
+        <div key={result ? "feedback" : activity.question!.id} className="m-page">
+          {!result ? (
+            <QuestionCard question={activity.question!} disabled={busy} onSubmit={submit} />
+          ) : (
+            <Feedback result={result} onNext={() => load(keepFocus && !result.diagnosis)} />
+          )}
+        </div>
       </Card>
-
-      {!inReview && (
-        <button
-          disabled
-          className="w-full rounded-xl border border-dashed border-slate-300 py-2.5 text-sm text-slate-400"
-          title="Previsto para depois da PoC"
-        >
-          💬 Pedir ajuda ao tutor (em breve)
-        </button>
-      )}
     </div>
   );
 }

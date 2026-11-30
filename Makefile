@@ -6,10 +6,10 @@ up:            ## sobe db + api + web
 	$(COMPOSE) up -d --build
 
 up-whatsapp:   ## sobe também Evolution API, Redis e banco isolado para a demo
-	$(COMPOSE) --profile whatsapp up -d --build
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.whatsapp.yml up -d --build
 
 down:
-	$(COMPOSE) down
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.whatsapp.yml down
 
 build:
 	$(COMPOSE) build

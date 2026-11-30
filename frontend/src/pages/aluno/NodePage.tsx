@@ -13,7 +13,7 @@ export default function NodePage() {
 
   return (
     <div className="space-y-4">
-      <Link to={`/aluno/trilhas/${data.chapter_id.startsWith("LP") ? "lingua_portuguesa" : "matematica"}`} className="text-sm text-[#1c5cab]">
+      <Link to={`/aluno/trilhas/${data.chapter_id.startsWith("LP") ? "lingua_portuguesa" : "matematica"}`} className="text-sm text-primary-strong">
         ← {data.chapter}
       </Link>
       <Card>
@@ -29,7 +29,7 @@ export default function NodePage() {
             <span className="tabular-nums">{pct(data.mastery)}</span>
           </div>
           <MasteryBar value={data.mastery} height={10} />
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-[0.6875rem] text-slate-500">
             80% conclui o nó · abaixo de 50% o app sugere reforço
             {data.provisional && " · concluído provisoriamente pelo nivelamento: as aulas confirmam"}
             {data.confidence === "baixa" && !data.provisional && " · estimativa inicial, ainda sendo ajustada"}
@@ -68,11 +68,11 @@ export default function NodePage() {
               const cross = p.chapter !== data.chapter;
               return (
                 <li key={p.id}>
-                  <Link to={`/aluno/no/${p.id}`} className="block rounded-xl border border-slate-200 p-3 hover:border-[#2a78d6]">
+                  <Link to={`/aluno/no/${p.id}`} className="block rounded-xl border border-slate-200 p-3 hover:border-primary">
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <div className="text-sm font-medium text-slate-900">{p.title}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[0.6875rem] text-slate-500">
                           {p.id} · {p.chapter}
                           {cross && " · de outro capítulo"}
                         </div>

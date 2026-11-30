@@ -53,7 +53,7 @@ export function NumberLineGame({ pub, onFinish }: { pub: Props; onFinish: (s: Re
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} 150`}
-        className="w-full touch-none select-none rounded-xl bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2a78d6]"
+        className="w-full touch-none select-none rounded-xl bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         onPointerDown={(e) => {
           setDragging(true);
           place(e.clientX);
@@ -91,7 +91,7 @@ export function NumberLineGame({ pub, onFinish }: { pub: Props; onFinish: (s: Re
           const active = i === index;
           return (
             <g key={it.id}>
-              <circle cx={toX(v)} cy="90" r={active ? 12 : 9} fill={active ? "#2a78d6" : "#86b6ef"} stroke="#fff" strokeWidth="3" />
+              <circle cx={toX(v)} cy="90" r={active ? 12 : 9} fill={active ? "#2563EB" : "#86b6ef"} stroke="#fff" strokeWidth="3" />
               <text x={toX(v)} y={active ? 50 : 60} textAnchor="middle" fontSize={active ? 24 : 18} fontWeight="700" fill="#0b0b0b">
                 {it.label}
               </text>

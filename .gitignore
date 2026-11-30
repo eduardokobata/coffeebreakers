@@ -6,7 +6,6 @@ node_modules/
 frontend/dist/
 .env
 .env.*
-.env.example
 *.sqlite3
 exports/
 *.tsbuildinfo

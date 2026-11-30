@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { api, ApiError } from "../../api";
+import { useAuth } from "../../auth";
 import { ReportCard } from "../../components/ReportCard";
 import { StudentOverview } from "../../components/StudentOverview";
 import { Button, Card, ErrorBox, Spinner } from "../../components/ui";
@@ -35,7 +36,7 @@ function ConsentPanel({ child, onChange }: { child: StudentSummary; onChange: ()
             Retirar autorização
           </button>
         ) : (
-          <div className="mt-2 rounded-lg bg-white p-2 text-slate-800">
+          <div className="mt-2 rounded-lg bg-surface p-2 text-slate-800">
             Ao retirar, o app para de usar os dados de {first}, que também sai das turmas. Confirmar?
             <div className="mt-2 flex gap-2">
               <Button variant="secondary" disabled={busy} onClick={() => act("DELETE")}>
@@ -56,7 +57,7 @@ function ConsentPanel({ child, onChange }: { child: StudentSummary; onChange: ()
         {first} ainda não pode estudar: falta a sua autorização. Nenhum dado de {first} é usado até lá.
       </p>
       {terms.data && (
-        <div className="rounded-lg bg-white p-3 text-slate-700">
+        <div className="rounded-lg bg-surface p-3 text-slate-700">
           <div className="font-semibold text-slate-900">{terms.data.title}</div>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-xs">
             {terms.data.items.map((t) => (
@@ -102,7 +103,7 @@ export function GuardianHome() {
           {c.consent && <WhatsAppPanel child={c} />}
         </Card>
       ))}
-      <NewChild onCreated={reload} />
+      <HowChildrenAppear empty={data.length === 0} />
     </div>
   );
 }
@@ -152,7 +153,7 @@ function WhatsAppPanel({ child }: { child: StudentSummary }) {
         <>
           <p className="mt-1 text-xs">Informe o número da criança com código do país. Ela iniciará a vinculação pelo próprio WhatsApp.</p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <input className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm" placeholder="+55 91 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <input className="rounded-lg border border-emerald-300 bg-surface px-3 py-2 text-sm" placeholder="+55 91 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <Button disabled={busy || !phone.trim()} onClick={savePhone}>Salvar número</Button>
           </div>
         </>
@@ -179,7 +180,7 @@ function WhatsAppPanel({ child }: { child: StudentSummary }) {
         </>
       )}
       {pairing && (
-        <div className="mt-3 rounded-lg bg-white p-3 text-slate-800">
+        <div className="mt-3 rounded-lg bg-surface p-3 text-slate-800">
           <p>Peça para {child.name.split(" ")[0]} enviar no WhatsApp:</p>
           <code className="mt-1 block rounded bg-slate-100 p-2 text-base font-bold">{pairing.instruction}</code>
           <p className="mt-1 text-xs text-slate-500">Código válido até {new Date(pairing.expires_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.</p>
@@ -190,46 +191,17 @@ function WhatsAppPanel({ child }: { child: StudentSummary }) {
   );
 }
 
-function NewChild({ onCreated }: { onCreated: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", password: "", grade: 6 });
-  const [error, setError] = useState<string | null>(null);
-  if (!open)
-    return (
-      <button onClick={() => setOpen(true)} className="w-full rounded-2xl border border-dashed border-slate-300 py-3 text-sm text-[#1c5cab]">
-        + Criar a conta de outro filho
-      </button>
-    );
-  const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
+/** O responsável não cria contas: explica como um filho passa a aparecer nesta lista. */
+function HowChildrenAppear({ empty }: { empty: boolean }) {
+  const { me } = useAuth();
   return (
-    <Card className="space-y-2">
-      <h2 className="font-semibold">Nova conta de criança</h2>
-      <p className="text-xs text-slate-500">A conta fica ligada à sua e só começa a ser usada depois da sua autorização.</p>
-      <input className={input} placeholder="Nome" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-      <input className={input} placeholder="E-mail de acesso da criança" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-      <input className={input} type="password" placeholder="Senha (6+ caracteres)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-      <select className={input} value={form.grade} onChange={(e) => setForm({ ...form, grade: Number(e.target.value) })}>
-        {[6, 7, 8, 9].map((g) => (
-          <option key={g} value={g}>
-            {g}º ano
-          </option>
-        ))}
-      </select>
-      {error && <ErrorBox message={error} />}
-      <Button
-        onClick={async () => {
-          try {
-            await api("/api/responsavel/filhos", { method: "POST", body: form });
-            setOpen(false);
-            onCreated();
-          } catch (e) {
-            setError(e instanceof ApiError ? e.message : "Verifique os dados.");
-          }
-        }}
-      >
-        Criar conta
-      </Button>
-    </Card>
+    <section className={`rounded-2xl border border-line p-4 text-sm leading-relaxed text-ink-muted ${empty ? "bg-surface" : ""}`}>
+      <h2 className="font-semibold text-ink">{empty ? "Nenhum filho vinculado ainda" : "Incluir outro filho"}</h2>
+      <p className="mt-1">
+        O professor cadastra o aluno com o seu e-mail, ou o próprio aluno cria a conta informando{" "}
+        <span className="font-medium text-ink">{me?.user.email}</span>. A conta aparece aqui esperando a sua autorização.
+      </p>
+    </section>
   );
 }
 
@@ -237,7 +209,7 @@ export function GuardianChild() {
   const { id } = useParams();
   return (
     <div className="space-y-3">
-      <Link to="/responsavel" className="text-sm text-[#1c5cab]">
+      <Link to="/responsavel" className="text-sm text-primary-strong">
         ← Meus filhos
       </Link>
       <ReportCard studentId={id!} />

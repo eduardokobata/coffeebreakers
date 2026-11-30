@@ -1,4 +1,5 @@
 import { ChapterRadar, RpgBars } from "./charts";
+import { StudentAvatar } from "./Marco";
 import { ReviewStepper } from "./ReviewStepper";
 import { Card, ErrorBox, Spinner } from "./ui";
 import { DISCIPLINES, useApi } from "../hooks";
@@ -14,13 +15,11 @@ export function StudentOverview({ studentId, audience }: { studentId: string; au
     <div className="space-y-4">
       <Card>
         <div className="flex items-center gap-3">
-          <span className="text-4xl" aria-hidden>
-            {data.avatar}
-          </span>
+          <StudentAvatar value={data.avatar} size={56} />
           <div>
-            <h1 className="text-xl font-bold text-slate-900">{data.student.name}</h1>
-            <p className="text-sm text-slate-600">
-              {data.student.grade}º ano · nível {data.level.level} · {data.student.xp} XP · 🔥 {data.streak}{" "}
+            <h1 className="text-xl font-semibold text-ink">{data.student.name}</h1>
+            <p className="text-sm text-ink-muted">
+              {data.student.grade}º ano · nível {data.level.level} · {data.student.xp} Chispas · 🔥 {data.streak}{" "}
               {data.streak === 1 ? "dia seguido" : "dias seguidos"}
             </p>
           </div>
@@ -35,7 +34,7 @@ export function StudentOverview({ studentId, audience }: { studentId: string; au
       {data.review && (
         <Card className="border-orange-200 bg-orange-50/50">
           <h2 className="font-semibold text-slate-900">
-            {audience === "responsavel" ? "Uma revisão curtinha em andamento" : "Diagnóstico / revisão em andamento"}
+            {audience === "responsavel" ? "Revisão de base em andamento" : "Diagnóstico / revisão em andamento"}
           </h2>
           <p className="mb-2 mt-1 text-sm text-slate-700">
             {audience === "responsavel" ? (

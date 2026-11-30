@@ -1,432 +1,152 @@
-# Trilha BNCC: App de Estudo Adaptativo (PoC)
+<div align="center">
+  <img src="images/logo1_transparent.png" alt="Logo Marco" width="260" />
 
-Esta é a PoC do documento de design `docs.pdf`. É um app de estudo complementar para o **Ensino Fundamental II** (Matemática e Língua Portuguesa), construído sobre um grafo de habilidades da BNCC. O domínio de cada aluno é estimado por BKT, e um diagnóstico rastreia cada lacuna até o pré-requisito que de fato a causou.
+  <h1>Marco</h1>
+  <p><strong>Aprenda no seu ritmo, um marco de cada vez.</strong></p>
+  <p>
+    Plataforma de estudo adaptativo para o <strong>Ensino Fundamental (Matemática e Língua Portuguesa)</strong>, conectando alunos, responsáveis, professores e escolas através da BNCC, inteligência pedagógica e acompanhamento diário.
+  </p>
+</div>
 
-> Status: **PoC completa (marcos 1 a 6)**. Os limites conhecidos estão no fim do arquivo.
+---
 
-## Decisão de produto: WhatsApp para o aluno
+## Sobre o Projeto
 
-O próximo ciclo da PoC transfere a experiência do **aluno** para o WhatsApp: nivelamento, questões, revisão, tarefas e minijogos passam a ser conduzidos por conversa. Os painéis web permanecem para responsável, professor, administrador e revisor.
+O **Marco** nasceu para aproximar o conteúdo escolar da rotina real dos estudantes, combinando **grafos de conhecimento alinhados à BNCC** com acompanhamento transparente para toda a comunidade escolar.
 
-O contrato aprovado — incluindo vinculação iniciada pela criança com código de uso único, número previamente informado pelo responsável, controles de consentimento e adaptação conversacional dos minijogos — está em [docs/contrato-produto-whatsapp.md](docs/contrato-produto-whatsapp.md).
+Em vez de apenas apontar erros ou depender apenas de dificuldade genérica, a plataforma estima o domínio real do aluno em cada habilidade (*Bayesian Knowledge Tracing* — BKT) e realiza um **diagnóstico ativo** que rastreia dificuldades até o pré-requisito que de fato gerou a lacuna — criando seções de revisão personalizadas antes que o aluno avance.
 
-### Webhook da Evolution API
+Ao mesmo tempo, o Marco funciona como um elo próximo entre **estudante, família e escola**: o aluno pode estudar tanto pela interface web quanto diretamente pelo **WhatsApp**, enquanto responsáveis, professores e gestores acompanham o progresso de forma clara, segura e acionável.
 
-O backend recebe o evento `MESSAGES_UPSERT` para confirmar `VINCULAR <código>`, iniciar o ciclo com `COMEÇAR` e corrigir alternativas `A`–`D`/`1`–`4`. Configure `EVOLUTION_BASE_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` e um `WHATSAPP_WEBHOOK_SECRET` em `.env`; então a URL da instância deve ser `https://<domínio>/api/whatsapp/webhook/<segredo>`. Não versionar essas credenciais. O adaptador registra IDs, estado conversacional e estados de envio, mas não armazena o texto bruto recebido.
+---
 
-### Evolution API para desenvolvimento
+## Como o Marco Funciona: Grafos de Conhecimento & IA Contida
 
-1. Copie `.env.example` para `.env`, preencha uma chave forte em `EVOLUTION_API_KEY`, um segredo forte em `WHATSAPP_WEBHOOK_SECRET` e o nome desejado em `EVOLUTION_INSTANCE`.
-2. Exponha a API local na porta 8000 com um túnel HTTPS e defina `EVOLUTION_WEBHOOK_URL` como `https://<túnel>/api/whatsapp/webhook/<segredo>`.
-3. Rode `make up-whatsapp`. A Evolution API abre apenas em `http://localhost:8080`; o PostgreSQL e Redis dela usam volumes próprios e não compartilham o banco pedagógico.
-4. Crie a instância e leia o QR Code pela documentação em `http://localhost:8080/docs`, usando o header `apikey` com `EVOLUTION_API_KEY`; conecte o seu número de demonstração.
+### Grafos de Conhecimento (BNCC)
 
-O Compose limita os webhooks globais a `MESSAGES_UPSERT` e `CONNECTION_UPDATE`. `GET /api/health` informa apenas se a integração está configurada, sem expor URL, chave, instância ou segredo. Para a demo, use conta e dados sintéticos; uma conta pessoal não é o desenho de produção.
+O núcleo pedagógico do Marco é estruturado como uma rede de habilidades por disciplina (Matemática e Língua Portuguesa), exibida na interface em árvores aninhadas de três níveis: **Capítulo (Unidade Temática / Eixo) → Seção (Objeto de Conhecimento) → Nó (Habilidade BNCC)**.
 
-## Como rodar
+* **Pré-requisitos entre capítulos:** como a BNCC organiza habilidades por ano e tema sem explicitar dependências, o grafo adiciona arestas direcionadas do pré-requisito para o conteúdo dependente — inclusive cruzando capítulos da mesma disciplina (por exemplo, *Somar e subtrair frações* em Números como pré-requisito para *Resolver equações do 1º grau* em Álgebra).
+* **Grafo-base compartilhado + camada pessoal:** todos os estudantes partem de um grafo-base comum (cujos vínculos passam por validação de educadores), mas cada aluno possui uma **camada pessoal** que ajusta pesos e ordem de investigação dos pré-requisitos conforme seu histórico real de erros e acertos.
+* **Rastreamento de domínio (BKT) e diagnóstico ativo:** cada nó possui uma probabilidade contínua de domínio (`>= 80%` concluído; `< 50%` entra em remediação). Quando o aluno erra ou cai abaixo de `50%`, o motor de diagnóstico percorre os pré-requisitos diretos até encontrar a lacuna raiz e insere uma curta **seção de revisão** no fluxo de estudo, subindo de volta até o tema original.
 
-Pré-requisito: Docker com Compose. Serve tanto `docker compose` (v2) quanto `docker-compose` (v1.25+); o Makefile detecta qual dos dois existe.
+### Uso de LLMs (Fora do Caminho Crítico e com Verificação)
+
+Para garantir velocidade, previsibilidade pedagógica e baixo custo operacional, o Marco mantém modelos de linguagem (**LLMs**) **fora do caminho crítico de decisão**: atualização de BKT, percurso no grafo, seleção de questões e correção de respostas rodam 100% em código determinístico.
+
+Os LLMs atuam de forma pontual, auditável e com *guardrails* rigorosos:
+
+* **Explicações em múltiplas profundidades:** geração de explicações (*curta*, *padrão* ou *aprofundada*) e narração em áudio. Cada variante é gerada **uma única vez por nó** e reaproveitada para todos os alunos, passando por verificação automática de contas e ancoragem em material de referência antes de ser exibida.
+* **Curadoria e grafo:** apoio na classificação inicial de questões e na proposição de novos vínculos de pré-requisito ou rascunhos de questões — sempre sujeitos à validação humana de educadores (a IA nunca publica gabaritos oficiais sem revisão).
+* **Relatórios pedagógicos factuais:** redação diária em lote de resumos adaptados a cada público (tom gentil para o aluno, linguagem simples para o responsável e códigos BNCC para o professor) a partir de fatos estritamente calculados por código, com validador que bloqueia números inventados ou linguagem alarmante.
+* **Digitalização de tarefas do professor:** extração e estruturação (OCR + LLM) de enunciados enviados por foto ou PDF, deixando a conferência e o gabarito sob controle do professor.
+* **Rótulos de confiança e *fallbacks* seguros:** todo conteúdo gerado exibe sua procedência (*Aprovado*, *Gerado por IA e validado por um profissional*, *Gerado por IA, pode conter erros* ou *Conteúdo do professor*). Se uma verificação ou chamada de API falhar, o sistema recorre automaticamente à versão aprovada ou a *templates* determinísticos.
+
+---
+
+## Funcionalidades Principais
+
+### Para o Aluno
+* **Estudo Adaptativo & Diagnóstico de Lacunas:** questões calibradas ao nível atual de domínio; ao identificar dificuldade, o sistema investiga pré-requisitos (inclusive de capítulos anteriores) e monta uma trilha de revisão sob medida.
+* **Nivelamento Inteligente:** avaliação inicial adaptativa (versão completa ou rápida) que propaga estimativas pelo grafo de habilidades da BNCC.
+* **Explicações em Múltiplos Níveis:** conteúdos em versões *curta*, *padrão* ou *aprofundada*, com exemplos resolvidos, narração por voz no navegador e selos de curadoria/confiança.
+* **Estudo pelo WhatsApp:** integração conversacional para vinculação segura de conta, nivelamento, resolução de questões, revisões e desafios diários direto no celular.
+* **Minijogos Educativos & Gamificação:** jogos parametrizados com autoverificação (*Reta Numérica*, *Pares de Memória*, *Balança*, *Chuva de Respostas* e *Palavra Secreta*), sistema de XP, ofensiva diária, conquistas e avatares desbloqueáveis.
+
+### Para Responsáveis
+* **Controle de Consentimento (LGPD / ECA Digital):** gerenciamento explícito de autorização para tratamento de dados e participação em turmas escolares.
+* **Acompanhamento em Linguagem Simples:** visualização clara do progresso por capítulo, revisões em andamento, relatórios periódicos e exportação em PDF sem jargões técnicos.
+* **Pareamento Seguro com WhatsApp:** geração de códigos temporários de uso único para vincular o número do filho ao bot educativo.
+
+### Para Professores
+* **Painel Diagnóstico da Turma:** mapa de calor de domínio por capítulo, alertas de lacunas coletivas e acompanhamento individual de engajamento.
+* **Criação e Digitalização de Tarefas:** cadastro manual de atividades com pesos por habilidade BNCC ou envio de foto/PDF com extração automática de enunciados (OCR + estruturação).
+* **Curadoria e Revisão Pedagógica:** validação de explicações, questões geradas e propostas de novos vínculos entre habilidades.
+
+### Para Gestores Escolares
+* **Gestão de Turmas:** organização de turmas, vínculo de professores e alocação de alunos respeitando regras de consentimento e capacidade.
+* **Relatórios e Métricas:** visão consolidada de retenção, uso de recursos e relatórios exportáveis em PDF com trilha de auditoria.
+
+---
+
+## Como Rodar o Projeto
+
+### Pré-requisitos
+* **Docker** e **Docker Compose** (v1.25+ ou v2).
+
+> Não é necessário instalar Python ou Node.js localmente — toda a aplicação roda em containers.
+
+### 1. Subir a aplicação (Web + API + Banco)
 
 ```bash
-cp .env.example .env      # opcional; os padrões já funcionam (LLM_PROVIDER=mock)
-make up                   # sobe postgres + api (8000) + web (5173); o seed é carregado sozinho se o banco estiver vazio
-make seed                 # recria o banco com o seed completo (~10 s, inclui ~1.600 respostas simuladas)
-make seed-light           # recria só com grafo, conteúdo e contas (sem histórico)
-make test                 # pytest no container da API (unit + integração em SQLite em memória)
-make test-pg              # a mesma suíte contra o Postgres (pega diferenças de tipos e chaves estrangeiras)
-make web-build            # typecheck + build do front
-make daily-reports        # lote diário do redator de relatórios (agendável em cron)
-make smoke                # fluxo ponta a ponta contra a API no ar (depois de `make up`)
-make down
+# 1. Crie o arquivo de ambiente (opcional — os padrões já funcionam em modo local/mock)
+cp .env.example .env
+
+# 2. Suba PostgreSQL, API (FastAPI) e Front-end (React/Vite)
+make up
 ```
 
-- UI: http://localhost:5173
-- API (Swagger): http://localhost:8000/docs · saúde: http://localhost:8000/api/health
+Na primeira execução, o banco de dados é populado automaticamente com o **seed completo** (grafo BNCC de Matemática e Língua Portuguesa, questões curadas, contas de demonstração e histórico simulado).
 
-Nada precisa ser instalado no host além do Docker. Node e Python rodam só dentro dos containers.
+### 2. Acessar os serviços
 
-## Contas de exemplo (senha `demo123` para todas)
+* **Aplicação Web:** http://localhost:5173
+* **Documentação da API (Swagger):** http://localhost:8000/docs
+* **Health Check:** http://localhost:8000/api/health
 
-| E-mail | Papel | Para testar |
-|---|---|---|
-| `lucas@aluno.demo` | Aluno, 7º ano, turma 7º B | Histórico de 3 semanas; errou equações por causa de frações e tem uma **seção de revisão aberta** (frações → equações, entre capítulos) |
-| `bia@aluno.demo` | Aluna, 6º ano | Conta nova com consentimento: começa pelo **nivelamento** |
-| `pedro@aluno.demo` | Aluno, 6º ano | **Sem consentimento**: não estuda nem pode entrar em turma |
-| `rafa@aluno.demo` | Aluno, 9º ano | Estuda **sozinho**, sem escola |
-| `maria@familia.demo` | Responsável | Mãe de Lucas e Bia |
-| `joao@familia.demo` | Responsável | Pai de Pedro: pode dar o consentimento |
-| `rita@familia.demo` | Responsável | Mãe de Rafael; pode criar novas contas de filhos |
-| `prof.ana@escola.demo` | Professora | Turmas 6º A (10 alunos) e 7º B (8 alunos) com histórico simulado |
-| `admin@escola.demo` | Admin da escola | Monta as turmas (máximo de 20 alunos, sem códigos de entrada) |
-| `revisor@equipe.demo` | Revisor (equipe) | Fila de revisão (sinalizações, gerados, minijogos), pacotes por nó, propostas de vínculo, métricas |
+### 3. Comandos úteis do dia a dia
 
-`GET /api/auth/contas-demo` devolve essa lista para a tela de login.
-
-## Seed (sintético, EF II)
-
-- **Matemática.**
-  - Estrutura: 5 capítulos (Unidades Temáticas), 15 seções e 25 habilidades com os códigos BNCC reais (EF06MA01 … EF09MA14). As descrições são resumidas.
-  - Vínculos: 37 pré-requisitos, 14 entre capítulos (ex.: `EF06MA10` somar frações → `EF07MA18` equações, `EF07MA18` → `EF09MA14` Pitágoras).
-- **Língua Portuguesa.**
-  - Estrutura: 4 capítulos (Eixos), 7 seções (com o campo de atuação) e 16 habilidades (EF67LP…, EF69LP…, EF89LP…, EF06LP… a EF09LP…).
-  - Vínculos: 17 pré-requisitos, 8 entre capítulos.
-  - Todo o mapeamento está marcado como `a_validar`, como pede o documento.
-- **Questões.**
-  - 167 questões curadas, todas com fonte registrada ("Autoral (estilo SAEB/OBMEP/ENEM)" ou "Parceria editorial (simulada)"). Nenhuma é de uma prova real.
-  - Cada nó tem ≥ 3 níveis de dificuldade, o que atende a regra de cobertura.
-  - 20 questões são multi-habilidade, com pesos 2/1.
-- **Conteúdo.** Cada nó tem:
-  - uma explicação "padrão" aprovada;
-  - um exemplo resolvido (Matemática);
-  - um trecho do corpus de ancoragem.
-  - Além disso, há variantes curta e aprofundada para alguns nós, incluindo itens "gerado por IA, pode conter erros" e "gerado por IA e validado" para os rótulos aparecerem.
-- **Histórico.**
-  - É simulado pelos **mesmos serviços** da API: nivelamento, BKT, seletor, diagnóstico e mantenedor do grafo.
-  - Cada aluno sintético tem uma "habilidade verdadeira" por disciplina e alguns nós fracos.
-  - O seed também grava instantâneos diários por capítulo, que alimentam as tendências dos relatórios.
-- **Verificação.** `tests/unit/test_seed_quality.py` funciona como revisão automática do seed:
-  - pesos válidos;
-  - gabarito presente entre as opções;
-  - cobertura de níveis por nó;
-  - contas e ancoragem das explicações aprovadas;
-  - vínculos entre capítulos nas duas disciplinas.
-
-## API (marco 2)
-
-| Rota | Quem | O quê |
-|---|---|---|
-| `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` | todos | Sessão por token bearer |
-| `GET /api/grafo/disciplinas`, `GET /api/grafo/{disciplina}/arvore`, `GET /api/grafo/nos/{código}` | logado | Grafo-base como árvores aninhadas; cada nó traz os pré-requisitos e marca os que vêm de outro capítulo |
-| `GET /api/grafo/cobertura` | logado | Regra de cobertura (≥ 3 níveis de dificuldade por nó) |
-| `GET /api/alunos/{id}/progresso` | o aluno, o responsável e professores das turmas dele | Camada pessoal: domínio, estado de cada nó e domínio por capítulo. **Exige consentimento** |
-| `GET/POST /api/responsavel/filhos`, `POST/DELETE /api/responsavel/filhos/{id}/consentimento` | responsável | Cria a conta da criança sob a sua; dá ou revoga consentimento (revogar retira a criança das turmas) |
-| `GET/PUT/DELETE /api/responsavel/filhos/{id}/whatsapp`, `POST …/whatsapp/pareamento` | responsável | Consulta, cadastra ou desvincula o número da criança; gera código temporário após consentimento. A criança confirma pelo bot com `VINCULAR <código>`. |
-| `GET/POST /api/admin/turmas`, `POST /api/admin/turmas/{id}/alunos`, `DELETE …/alunos/{aluno}` | admin da escola | Monta as turmas por e-mail do aluno; bloqueia sem consentimento (403) e acima de 20 (409) |
-| `GET /api/professor/turmas` | professor | Suas turmas |
-
-Os erros seguem o formato `{"detail": {"code": "...", "message": "..."}}`. Exemplos de `code`: `consentimento_necessario`, `nao_e_responsavel`, `sem_acesso`, `matricula_invalida`.
-
-## Ciclo do aluno (marco 3)
-
-Abra http://localhost:5173 e entre com uma conta de aluno. A UI é mobile-first.
-
-| Tela | O que mostra |
-|---|---|
-| **Início** | Nível e XP; um card de **revisão em andamento** com o caminho das bases até o nó original; o próximo passo recomendado; o **radar por capítulo** e a **barra de habilidades estilo RPG** (10 estágios, de Semente a Floresta antiga) para cada disciplina |
-| **Trilhas** | Grafo exibido como árvores aninhadas (Capítulo > Seção > Nó), com estado, domínio, marca de "provisório (nivelamento)" e os pré-requisitos que vêm de **outro capítulo** |
-| **Nó** | Estado, domínio com as marcas de 50% e 80%, explicação com seletor **curta/padrão/aprofundada**, **rótulo de confiança**, botão **Ouvir** (narração pela voz do navegador), **"Isto parece errado"**, exemplo resolvido e bases com o domínio do aluno |
-| **Estudar** | Questão → correção → domínio antes/depois de cada habilidade marcada, XP, nós concluídos e liberados. Um erro dispara o **diagnóstico** (sondagens curtas) e depois a **seção de revisão** dentro do fluxo |
-| **Nivelamento** | Completo (30–40 questões, configurável) ou **versão rápida de 10** para a demo |
-
-Roteiro de demo:
-1. **`lucas@aluno.demo`.** Ele já entra numa revisão aberta: comparar frações → somar frações → volta a equações do 1º grau (frações estão em outro capítulo).
-2. **`bia@aluno.demo`.** Nivelamento rápido; depois a trilha aparece com nós provisoriamente concluídos.
-3. **`pedro@aluno.demo`.** Tela de "peça autorização ao responsável"; nenhum dado é tratado.
-
-### Regras do ciclo
-- **Seletor.**
-  - A ordem de prioridade é: sondagem do diagnóstico > passo da revisão > questão.
-  - Sem um nó escolhido, a ordem é: nós em reforço > enfraquecendo > em andamento.
-  - O nível da questão segue o domínio e se calibra pelas 3 últimas respostas no nó, preferindo questões inéditas.
-  - A profundidade da explicação também segue o domínio: abaixo de 40% ou em reforço, aprofundada; abaixo de 70%, padrão; acima, curta.
-- **Diagnóstico.**
-  - Começa com um erro, ou com um domínio < 50% depois de um acerto, na habilidade de maior peso.
-  - Não reabre para o mesmo nó dentro de 30 minutos, para não parecer prova.
-  - Se não houver nada a investigar, não cria seção de revisão.
-  - O estado é guardado e reconstruído por replay das sondagens.
-- **Seção de revisão.** Cada passo traz uma explicação e uma questão fácil (nível 2). O passo termina com um acerto ou depois de 2 tentativas, e o último passo volta ao nó original.
-- **Conteúdo gerado.**
-  - É gerado uma vez por nó e variante e reaproveitado por todos os alunos.
-  - Passa pela verificação de contas e ancoragem. Se falhar, fica guardado como `rejeitado`, com o motivo, e o aluno vê a variante aprovada.
-- **LLM.** `app/llm/` define a interface; o padrão é `MockProvider` (determinístico, sem rede). O provedor real entra no marco 6.
-- **Tutor.** `POST /api/tutor` devolve 501 (ponto de entrada reservado) e há um botão "em breve" na UI.
-- **XP.** +10 por acerto, +3 por esforço no erro e +50 por nó concluído. O XP **não** entra no domínio.
-
-### API (marco 3)
-| Rota | O quê |
-|---|---|
-| `GET /api/estudo/proximo[?no=]` | Próxima atividade: `questao`, `sondagem`, `revisao`, `retorno`, `bloqueado` (com as bases que faltam), `nivelamento_pendente` ou `fim` |
-| `POST /api/estudo/responder` | `{question_id, response, context}` → correção, atualizações do BKT por habilidade, liberados/concluídos, XP, diagnóstico |
-| `GET /api/estudo/revisao` | Diagnóstico ou seção de revisão em andamento |
-| `GET /api/estudo/nos/{código}` | Página do nó para o aluno |
-| `GET /api/conteudo/{código}/explicacao?variante=` | Explicação com rótulo (gera e verifica na primeira vez) |
-| `POST /api/conteudo/sinalizar` | "Isto parece errado" |
-| `POST /api/nivelamento/iniciar` · `GET /api/nivelamento/atual` · `POST /api/nivelamento/responder` | Nivelamento |
-| `GET /api/alunos/{id}/painel` | Dados do radar, das barras RPG, do nível e da revisão (aluno, responsável, professor da turma) |
-| `POST /api/tutor` | 501, reservado |
-
-> Depois de atualizar o código de um marco para outro, rode `make seed`: o esquema é criado com `create_all`, sem migrações na PoC.
-
-## Minijogos e gamificação (marco 4)
-
-### Minijogos parametrizados
-Os jogos são **modelos** (mecânicas), nunca código gerado. Cada variação é um conjunto de parâmetros gerado por código, com seed determinística, e só fica **jogável** depois de passar na autoverificação. As mecânicas se inspiram em gêneros conhecidos, sem nomes, personagens ou arte de terceiros.
-
-| Jogo | Mecânica | Modos (habilidade) | Autoverificação |
-|---|---|---|---|
-| 📏 Reta numérica | precisão: soltar o número no ponto certo | frações (EF06MA08), decimais (EF06MA01), inteiros (EF07MA03) | rótulo = valor; tudo dentro da reta; números espaçados o bastante para não haver ambiguidade |
-| 🃏 Pares de memória | virar cartas e achar pares | fração↔decimal (EF06MA08), equivalentes (EF06MA07), figuras de linguagem (EF67LP38) | pares iguais por `Fraction`; sem dois pares de mesmo valor; LP só com itens do banco curado |
-| ⚖️ Balança | quebra-cabeça de equilíbrio | equação (EF07MA18), incógnita (EF07MA13) | `a·x + b = c` com solução inteira |
-| 🌧️ Chuva de respostas | arcade: tocar só no que segue a regra | múltiplos (EF06MA05), frações > 1/2 (EF06MA07), verbos (EF06LP04), grafia (EF67LP32) | gabarito recalculado por código (Matemática) ou pelo banco curado (LP); ≥ 3 certos e ≥ 3 errados |
-| 🔤 Palavra secreta | adivinhar com dicas por cor | ortografia (EF67LP32) | palavra do banco curado; **cada palpite é conferido no servidor** (a palavra nunca vai ao navegador) |
-
-- **Domínio.**
-  - O placar do jogo atualiza o BKT com **fator 0,2** (velocidade e reflexo são ruído) e conta como acerto a partir de 0,7.
-  - Todo jogo termina num **desafio final**: uma questão do banco curado que conta normalmente.
-  - Erros dentro dos jogos não abrem diagnóstico, para manter o clima de jogo.
-- **Nível da variação.** Segue o domínio do aluno (< 40% → 1, < 70% → 2, senão 3).
-- **Reaproveitamento.** O aluno recebe uma variação jogável que ainda não jogou. Se não houver, o código gera, verifica e guarda uma nova, que fica disponível para todos.
-- **Rótulos.** O seed traz 39 variações aprovadas (pacote inicial). As geradas em execução aparecem como "Gerado por IA, pode conter erros" até a validação por um educador.
-- **Gabarito.** O cliente recebe só a versão pública, e o placar é calculado no servidor.
-
-### Gamificação
-- **XP e nível.** XP por questão (+10 acerto, +3 esforço, +50 por nó concluído) e por jogo (5 + 15 × placar).
-- **Sequência diária.** Dias seguidos com atividade, no fuso de Brasília; segue viva até o fim do dia seguinte.
-- **Conquistas.** 9 conquistas, entre elas: primeiro passo, trilha montada, detetive das bases (revisão concluída), 5 e 10 habilidades, primeiro jogo, 3 e 7 dias seguidos, e nível 3.
-- **Desbloqueios.** 7 avatares; cada um exige uma conquista.
-- **Uso dos recursos.** Fica registrado em `EngagementEvent` (questão, minijogo, revisão, desbloqueio, sequência, avatar). `GET /api/metricas/engajamento`, para o revisor ou o admin da escola, mostra:
-  - popularidade por recurso;
-  - **retenção semanal**;
-  - partidas e placar médio por jogo;
-  - quantas vezes cada conquista foi ganha.
-
-  A resposta lembra que popularidade não mede aprendizagem.
-- **Limites de uso** (ECA Digital), como ganchos **desligados por padrão**:
-  - `DAILY_MINUTES_CAP` (teto diário: o estudo vira "pausa" e os jogos respondem 423);
-  - `BREAK_REMINDER_MINUTES` (lembrete de pausa na UI).
-
-  O tempo de uso é estimado pelos intervalos entre atividades, cada um limitado a 5 minutos.
-
-### API (marco 4)
-| Rota | O quê |
-|---|---|
-| `GET /api/minijogos` | Catálogo com disponibilidade (só abre o jogo de habilidade liberada) |
-| `POST /api/minijogos/iniciar` | `{template_id, mode, node_id}` → partida com parâmetros públicos e rótulo |
-| `POST /api/minijogos/{id}/palpite` | Palavra secreta: cores de cada letra |
-| `POST /api/minijogos/{id}/finalizar` | Placar, XP, atualização com peso reduzido, desafio final e conquistas |
-| `POST /api/minijogos/{id}/desafio` | Resposta do desafio final (BKT normal) |
-| `GET /api/alunos/{id}/conquistas` · `PUT /api/alunos/eu/avatar` | Conquistas, sequência e avatares |
-| `GET /api/estudo/limites` | Estado dos ganchos de limite |
-| `GET /api/metricas/engajamento` | Métricas do piloto (revisor ou admin) |
-
-## Professor, responsável, admin e revisor (marco 5)
-
-### Professor (`prof.ana@escola.demo`)
-- **Painel da turma.**
-  - Mapa de calor de alunos × capítulos, numa escala sequencial azul com legenda e linha de média.
-  - Lacunas da turma em destaque: as dos diagnósticos dos últimos 30 dias e os nós em reforço, com os alunos afetados.
-  - Para cada aluno: habilidades concluídas, nós em reforço, dias desde a última aula e revisão em andamento.
-- **Tarefas de casa** (rótulo "Conteúdo do professor"):
-  - **Formulário:** enunciado, alternativas, **gabarito do professor**, dificuldade e habilidades BNCC com **peso 1 ou 2**. Valida peso, gabarito entre as alternativas e uma disciplina por questão.
-  - **Upload:** foto, PDF ou .txt → OCR (mock; para imagens devolve uma folha de exemplo e avisa que é simulação) → o LLM (mock) separa questões e alternativas **sem gabarito** → o professor confere, escolhe a habilidade e informa o gabarito.
-  - Só recebem a tarefa alunos das turmas do professor **com consentimento**.
-  - As respostas atualizam o BKT pelos pesos e podem abrir o diagnóstico e a seção de revisão, como no estudo. O aluno vê o gabarito só depois de responder.
-
-### Responsável (`maria@familia.demo`, `joao@familia.demo`)
-- Lista dos filhos com o **termo de autorização** (versão de demonstração), checkbox e autorizar/retirar com confirmação.
-- Criação de conta de filho, ligada à conta do responsável.
-- Progresso do filho em **linguagem simples**: revisão em andamento explicada sem alarme, radar e barras, e o significado dos rótulos de confiança. Os relatórios em texto chegam no marco 6.
-
-### Admin da escola (`admin@escola.demo`)
-- Turmas com professor e alunos. A escola adiciona alunos por e-mail, **sem códigos de entrada**.
-- Bloqueia, com uma mensagem clara, aluno sem autorização do responsável (tente `pedro@aluno.demo`) e turma cheia (20). Também cria turmas e remove alunos.
-
-### Revisor (`revisor@equipe.demo`)
-- **Fila.** Mostra explicações geradas não validadas e conteúdo sinalizado, os mais sinalizados e os mais usados primeiro.
-  - **Validar** muda o rótulo para "Gerado por IA e validado por um profissional".
-  - **Rejeitar** exige justificativa escrita; o aluno passa a ver a variante aprovada.
-  - Conteúdo **aprovado não muda** durante a PoC: a sinalização é resolvida com uma nota.
-  - Questões sinalizadas podem ser **suspensas**, o que as tira da seleção.
-  - A fila também traz as variações de minijogo geradas em execução e os textos **reprovados na verificação automática**, com o motivo.
-- **Pacotes.** Aprovação do pacote de conteúdo por habilidade (rejeitar exige justificativa), com cobertura de níveis, mapeamento a validar e sinalizações abertas.
-- **Vínculos.** Mostra as propostas do **mantenedor do grafo** e do LLM (mock).
-  - O mantenedor propõe quando, em 2 ou mais alunos, o diagnóstico só achou a lacuna 2 ou mais níveis abaixo.
-  - O código descarta propostas que criariam ciclo, que ligariam disciplinas diferentes ou que repetiriam um caminho existente.
-  - A decisão fica registrada, mas **nada é aplicado** ao grafo-base na PoC.
-- **Métricas.** Retenção semanal, popularidade dos recursos e minijogos.
-
-### API (marco 5)
-| Rota | O quê |
-|---|---|
-| `GET/POST /api/professor/tarefas`, `GET /api/professor/tarefas/{id}` | Tarefas do professor (resultados por questão e aluno) |
-| `POST /api/professor/tarefas/upload` | OCR + estruturação → rascunho sem gabarito |
-| `GET /api/professor/turmas/{id}/painel` | Mapa de domínio, lacunas e tarefas da turma |
-| `GET /api/aluno/tarefas`, `GET /api/aluno/tarefas/{id}`, `POST …/itens/{item}/responder` | Tarefas do aluno |
-| `GET /api/responsavel/termos` | Termo de autorização (versão de demonstração) |
-| `GET /api/revisao/fila` · `POST /api/revisao/conteudo/{id}/validar` · `…/rejeitar` · `POST /api/revisao/sinalizacoes/{id}/resolver` · `POST /api/revisao/questoes/{id}/suspender` · `POST /api/revisao/minijogos/{id}/decidir` | Fila de revisão |
-| `GET /api/revisao/pacotes` · `POST /api/revisao/pacotes/{nó}/decidir` | Pacotes por nó |
-| `GET /api/revisao/propostas` · `POST /api/revisao/propostas/gerar` · `POST /api/revisao/propostas/{id}/decidir` | Mantenedor do grafo |
-| `POST /api/revisao/questoes/gerar` `{no, quantidade, dificuldade?}` · `GET /api/revisao/questoes/geradas[?status=]` · `POST /api/revisao/questoes/geradas/{id}/decidir` `{status: aprovado\|rejeitada, justificativa?}` | Rascunhos de questões gerados por LLM |
-
-## Relatórios e provedor de LLM (marco 6)
-
-### Redator de relatórios
-Fluxo:
-1. O código calcula os **fatos** a partir dos dados do aluno: domínio por capítulo, habilidades concluídas, respostas e acertos dos últimos 7 dias, dias desde a última atividade, lacunas abertas dos diagnósticos dos últimos 30 dias, tendências (só com dados mínimos), ponto forte, XP e nível.
-2. O LLM redige uma visão para cada público:
-   - **aluno:** curta e gentil;
-   - **responsável:** história em linguagem simples;
-   - **professor:** resumo com códigos BNCC.
-3. O **validador factual** recusa números ou habilidades que não estejam nos fatos e linguagem alarmante. Nesse caso fica o texto padrão gerado por código (`template:fallback`) e o motivo é registrado.
-
-Outras regras:
-- Os textos não prometem ações que os dados não registram (há um teste para isso).
-- Com menos de 5 respostas, o relatório diz que ainda há poucos dados, em vez de "analisar".
-- **Lote diário:** `make daily-reports`, ou `python -m app.jobs.daily_reports` num cron. Gera um relatório por aluno, público e dia, de forma idempotente. O seed já roda o lote; `POST /api/relatorios/lote` permite ao revisor rodá-lo na demo.
-- **Sob demanda:** `GET /api/relatorios/{aluno}` devolve o relatório do dia, gerando-o se faltar; `POST …/gerar` atualiza. O servidor escolhe a visão pelo papel de quem pede: aluno → aluno, responsável → responsável, professor → professor. Admin e revisor não veem relatórios individuais.
-- **PDF:**
-  - `GET /api/relatorios/{aluno}/pdf` traz o texto, as barras por capítulo com as marcas de 50% e 80%, o radar, as bases em reforço e as tendências.
-  - `GET /api/professor/turmas/{id}/relatorio.pdf` traz as médias, as lacunas da turma e a tabela de alunos.
-  - Todo PDF leva um aviso de privacidade, e cada exportação fica registrada em `audit_logs`.
-- **Na UI:** "Seu resumo" na tela inicial do aluno; relatório com "Atualizar" e "Baixar PDF" para o responsável e para o professor; PDF da turma no painel da turma.
-
-### Provedor de LLM
-- **`LLM_PROVIDER=mock`** (padrão): determinístico, sem rede e sem custo. Passa pelas mesmas verificações.
-- **`LLM_PROVIDER=gemini`** + `GEMINI_API_KEY`: API REST do Google AI Studio via `httpx` (sem SDK a mais).
-  - **Modelo:** `gemini-3.8-flash` por padrão (`LLM_MODEL` troca).
-  - **Reservas:** se o modelo responder 429/5xx ou passar de `LLM_TIMEOUT_SECONDS` (40 s), tenta `GEMINI_FALLBACK_MODELS` em ordem (padrão `gemini-3.5-flash,gemini-3.5-flash-lite`). O modelo que respondeu fica registrado em "gerado por".
-  - **Saídas estruturadas:** `responseJsonSchema`, com os mesmos schemas do provedor Anthropic. A chave vai no cabeçalho `x-goog-api-key`, nunca na URL.
-  - **OCR:** com `OCR_PROVIDER=gemini` (ou `llm`), a visão do modelo lê fotos e PDFs.
-- **`LLM_PROVIDER=anthropic`** + `ANTHROPIC_API_KEY`: usa o SDK oficial (`anthropic==2.13.0`).
-  - **Modelo:** `claude-opus-5-5` por padrão (`LLM_MODEL` troca) e `effort` explícito por tarefa.
-  - **Recusas:** fallback do servidor (`fallbacks: "default"`).
-  - **Saídas estruturadas:** JSON schema para separar questões e propor vínculos; o schema de tarefas não tem campo de gabarito.
-  - **OCR:** com `OCR_PROVIDER=anthropic`, a visão do modelo lê fotos e PDFs.
-  - **Sem credencial:** a aplicação avisa no log e usa o mock.
-- **Falhas** (rede, limite, recusa, resposta cortada ou JSON inválido) viram `LLMUnavailable`, e cada chamador tem uma alternativa segura:
-
-  | Uso | Alternativa |
-  |---|---|
-  | Explicação | Variante aprovada (nada é guardado; tenta de novo depois) |
-  | Relatório | Texto padrão gerado por código |
-  | Upload | Só o texto lido, para o professor digitar as questões |
-  | Propostas | Nenhuma nova |
-  | Questões geradas | Nada é criado; a API responde 503 e o revisor tenta de novo |
-
-- **Onde entra o LLM** (o resto é código):
-  - explicações, geradas uma vez por nó e variante;
-  - relatórios;
-  - estruturação de tarefas enviadas;
-  - primeiras propostas de vínculos;
-  - rascunhos de questões para a curadoria;
-  - OCR.
-
-### Geração de questões por LLM (curadoria)
-O revisor (aba **Questões**) escolhe a habilidade, a quantidade (1 a `QUESTION_GEN_MAX`, padrão 5) e o nível, ou deixa o nível variado. O LLM recebe o texto aprovado, o exemplo resolvido, os termos do corpus e as questões que já existem no nó, e devolve enunciado, alternativas, **gabarito sugerido** e resolução.
-
-- **Verificação por código** (`app/domain/question_check.py`):
-  - formato: tipo, nível de 1 a 5, de 3 a 5 alternativas distintas e o gabarito exatamente igual a uma delas;
-  - o gabarito numérico tem que ser legível pelo corretor;
-  - toda conta `a op b = c` é refeita;
-  - contas diretas no enunciado ("Quanto é 5/8 − 2/8?") são recalculadas e comparadas ao gabarito;
-  - a resolução precisa chegar ao gabarito;
-  - não pode repetir uma questão do banco.
-- **Status:** quem passa na verificação fica `em_revisao`; quem falha fica `reprovada_verificacao`, com os motivos, e não pode ser aprovada.
-- **Decisão do educador:** aprovar muda o status para `aprovado`. A questão entra na seleção e na cobertura com a origem "Gerado por IA (…) e validado por educador". Rejeitar exige justificativa.
-- **Portão:** antes da aprovação nada chega ao aluno. A seleção e a cobertura só usam questões aprovadas, e a correção recusa rascunhos, mesmo com o id forjado. A origem e a revisão ficam na tabela `question_reviews`.
-
-### Smoke test
-`make up && make smoke` percorre a API no ar:
-1. Cria uma criança nova sob uma responsável.
-2. Bloqueio sem consentimento, consentimento e matrícula.
-3. Nivelamento rápido e estudo.
-4. Minijogo com desafio final.
-5. Tarefa do professor com pesos 2/1.
-6. Relatórios nas 3 visões e PDF.
-7. Fila de revisão e métricas.
-8. Retirada do consentimento (a criança sai da turma e os relatórios voltam a ser bloqueados).
-
-O script não mexe nas contas da demo; só acrescenta a criança de teste, já sem consentimento no fim.
-
-## Stack
-
-| Camada | Escolha |
-|---|---|
-| API | FastAPI (Python 3.12), SQLAlchemy 2, Pydantic v2 |
-| Banco | PostgreSQL 16 (testes de integração usam SQLite em memória) |
-| Front | React 18 + Vite + TypeScript + Tailwind (mobile-first) |
-| LLM / OCR | Interfaces isoladas com provedor `mock` determinístico (padrão) e provedor real opcional via env |
-
-## Estrutura
-
-```
-backend/app/domain/   regras puras e determinísticas (sem banco, sem LLM)
-  bkt.py               BKT 4 parâmetros + atualização ponderada multi-habilidade
-  weights.py           pesos 1|2 por habilidade, normalização, ordem de investigação
-  graph.py             Capítulo > Seção > Nó; pré-requisitos entre capítulos; sem vínculo entre disciplinas
-  node_state.py        bloqueado / em_andamento / concluido / concluido_enfraquecendo / em_remediacao
-  diagnosis.py         investigação de pré-requisitos passo a passo + seção de revisão
-  placement.py         nivelamento adaptativo (30–40 questões) -> estimativas de baixa confiança
-  selector.py          dificuldade alvo, variante de explicação, rótulos de confiança, cobertura
-  consent.py           portão de consentimento, hierarquia responsável > aluno, turmas <= 20
-  report_facts.py      fatos do relatório calculados por código
-  report_templates.py  textos por público (aluno, responsável, professor)
-  report_validator.py  bloqueia números/habilidades inventados e linguagem alarmante
-  grounding.py         confere contas por código e ancoragem no corpus autorizado
-backend/tests/unit/    testes das regras críticas
-  answers.py           correção de respostas (numéricas por valor: "30" = "30,00", "−9" = "-9")
-backend/app/models/   SQLAlchemy: contas e consentimento, turmas, grafo + propostas, conteúdo, estado do aluno
-backend/app/services/ grafo (cache), acesso/consentimento, aprendizagem (BKT no banco, flags da camada pessoal)
-backend/app/agents/   mantenedor do grafo (pesos pessoais dos vínculos)
-backend/app/api/      rotas FastAPI
-backend/app/seed/     seed de Matemática e Português, contas, simulação de histórico
-backend/tests/integration/  API e serviços com SQLite em memória (com chaves estrangeiras ligadas)
-backend/app/agents/   diagnostico.py, seletor.py (ciclo de estudo), mantenedor.py, tutor.py (reservado)
-backend/app/llm/      interface de LLM + MockProvider
-backend/app/domain/minigames/  modelos de jogo: gerar, autoverificar, versão pública, placar (+ bancos curados de LP)
-frontend/src/         React: pages/aluno (Início, Trilhas, Nó, Estudar, Nivelamento), components (radar, barras, conteúdo, questão)
+```bash
+make seed           # Recria o banco com o seed completo (~10s, inclui histórico simulado)
+make seed-light     # Recria o banco apenas com grafo, conteúdo e contas (sem histórico)
+make test           # Executa a suíte de testes unitários e de integração (SQLite)
+make test-pg        # Executa os testes diretamente contra o PostgreSQL
+make web-build      # Roda typecheck e build de produção do front-end
+make daily-reports  # Gera o lote diário de relatórios pedagógicos
+make smoke          # Executa teste ponta a ponta na API em execução
+make down           # Encerra os containers
 ```
 
-## Regras implementadas e decisões tomadas onde o documento deixava espaço
+### 4. Rodar com integração WhatsApp (Evolution API) — Opcional
 
-- **Atualização multi-habilidade.** `p_novo = p + w·(p_BKT − p)`, em que `w` é o peso normalizado da habilidade na questão (2 e 1 viram 2/3 e 1/3). Com uma habilidade só, `w = 1` e a fórmula vira o BKT clássico.
-- **Erro em questão multi-habilidade.** A investigação começa pela habilidade de maior peso; em caso de empate, vale a ordem declarada.
-- **Estados do nó.**
-  - O nó é liberado quando todos os pré-requisitos chegam a ≥ 80%. A liberação é persistente e só volta a bloquear se algum pré-requisito cair abaixo de 50%.
-  - `em_remediacao` (< 50%) exige evidência: o nó já foi concluído antes ou teve ≥ 3 tentativas. Um nó recém-aberto com domínio inicial baixo fica só `em_andamento`.
-- **Diagnóstico.**
-  - Testa primeiro os pré-requisitos diretos, em busca em largura, e desce só por onde eles falham.
-  - Pula pré-requisitos com domínio ≥ 80%.
-  - Tem limites de questões (6) e de profundidade (3), ambos configuráveis.
-  - A ordem dos pré-requisitos usa os pesos da camada pessoal do aluno.
-  - A seção de revisão percorre as lacunas em ordem topológica e termina no nó original.
-- **Nivelamento.**
-  - Usa prior neutro de 0,5: um acerto leva a ~82% (provisoriamente concluído) e um erro a ~11%.
-  - A estimativa se propaga pelo grafo: quem domina um nó herda domínio nos pré-requisitos; quem não domina passa domínio baixo aos dependentes.
-  - Todas as estimativas saem com confiança baixa e se corrigem 1,5× mais rápido nas 3 primeiras respostas reais.
-- **Camada pessoal do grafo.** Quando o diagnóstico acha uma lacuna, o vínculo lacuna → nó ganha peso para aquele aluno, e da próxima vez esse pré-requisito é investigado primeiro. O grafo-base não muda.
-- **Revogar o consentimento** tira a criança de todas as turmas, porque o professor passaria a ver dados sem consentimento.
-- **Minijogos.** O resultado do jogo conta com fator 0,2. As questões embutidas no jogo contam normalmente.
-- **Relatórios.**
-  - Uma tendência só aparece com ≥ 5 respostas no capítulo nos últimos 7 dias e um instantâneo antigo para comparar.
-  - O validador recusa números e códigos BNCC que não estejam nos fatos, além de termos alarmantes. Quando recusa, o texto cai para o template determinístico.
+1. No `.env`, configure `EVOLUTION_API_KEY`, `WHATSAPP_WEBHOOK_SECRET` e `EVOLUTION_INSTANCE`.
+2. Defina `EVOLUTION_BASE_URL=http://evolution:8080` e `EVOLUTION_WEBHOOK_URL=http://api:8000/api/whatsapp/webhook/<segredo>`.
+3. Suba os serviços com suporte ao WhatsApp:
+   ```bash
+   make up-whatsapp
+   ```
+4. Acesse http://localhost:8080/docs usando o header `apikey` para criar a instância e ler o QR Code com um número de teste.
 
-## Marcos
+---
 
-1. ✅ **Esqueleto + núcleo de domínio**
-2. ✅ **Modelo de dados, seed rico (EF II), autenticação demo, APIs de grafo/consentimento/turmas**
-3. ✅ **Ciclo do aluno: nivelamento, estudo → BKT → diagnóstico → revisão, conteúdo com rótulos; UI do aluno**
-4. ✅ **Minijogos parametrizados + gamificação**
-5. ✅ **Professor (tarefas, OCR mock), admin, responsável, revisor/fila de revisão, mantenedor do grafo**
-6. ✅ **Relatórios (3 visões, lote diário, PDF), provedor LLM real opcional, smoke test ponta a ponta**
+## Contas de Demonstração
 
-## Limites conhecidos da PoC
-- **Provedor real.** O adaptador Anthropic foi testado com um cliente falso (formato das chamadas, recusas, erros, JSON). Sem uma chave no ambiente, **não houve chamada real à API**. Antes do piloto, rode o app com `LLM_PROVIDER=anthropic` e revise as saídas.
-- **OCR.** O OCR do mock é simulado para imagens (devolve uma folha de exemplo, e a UI avisa).
-- **Conteúdo.**
-  - Questões, explicações e bancos de minijogos são **sintéticos**.
-  - Os códigos BNCC são reais, mas as descrições são resumidas e os vínculos são uma proposta.
-  - O mapeamento de Língua Portuguesa está marcado como "a validar".
-  - Tudo isso precisa de validação por educadores.
-- **Infraestrutura.**
-  - As migrações são incrementais e leves, executadas junto com `create_all`; para produção será necessário adotar uma ferramenta de migração versionada.
-  - A autenticação é de demonstração (token opaco, senha única `demo123` no seed).
-  - O fuso é fixo (Brasília) para sequências e relatórios.
-- **Pendências do design:**
-  - privacidade e conformidade completas (os termos são de demonstração; precisa de revisão jurídica: LGPD art. 14 e ECA Digital);
-  - validação manual da integração WhatsApp/Evolution API com QR Code, túnel HTTPS e conta sintética, conforme o [contrato de produto](docs/contrato-produto-whatsapp.md);
-  - modo offline;
-  - tutor por conversa (apenas o ponto de entrada existe);
-  - esquecimento no BKT;
-  - medida externa de aprendizagem.
-- **Parâmetros a calibrar no piloto:** limiares de dados mínimos (5 respostas para análise, 5 por capítulo para tendência) e o limite do diagnóstico (6 questões, profundidade 3).
+Todas as contas abaixo já vêm configuradas no seed com a senha **`demo123`** (e também podem ser acessadas com um clique na tela de login):
+
+| Perfil | E-mail | Cenário de Teste |
+| :--- | :--- | :--- |
+| **Aluno (7º ano)** | `lucas@aluno.demo` | Possui histórico de 3 semanas e uma revisão aberta (frações $\rightarrow$ equações) |
+| **Aluna (6º ano)** | `bia@aluno.demo` | Conta nova com consentimento ativo; inicia pelo teste de nivelamento |
+| **Aluno (6º ano)** | `pedro@aluno.demo` | Conta sem consentimento do responsável (acesso bloqueado até autorização) |
+| **Aluno (9º ano)** | `rafa@aluno.demo` | Estuda de forma independente (sem vínculo escolar) |
+| **Responsável** | `maria@familia.demo` | Mãe de Lucas e Bia; visualiza relatórios e gerencia autorizações |
+| **Responsável** | `joao@familia.demo` | Pai de Pedro; pode conceder o consentimento pendente |
+| **Professora** | `prof.ana@escola.demo` | Gerencia turmas (6º A e 7º B), tarefas e painel de lacunas |
+| **Gestão Escolar** | `admin@escola.demo` | Administra turmas, professores e enturmação de alunos |
+
+---
+
+## Arquitetura e Stack Tecnológica
+
+* **Front-end:** React 18, TypeScript, Vite e Tailwind CSS (design responsivo *mobile-first*).
+* **Back-end:** Python 3.12, FastAPI, SQLAlchemy 2 e Pydantic v2.
+* **Banco de Dados:** PostgreSQL 16.
+* **Motor Pedagógico:** Implementação determinística de BKT (4 parâmetros), grafo de habilidades BNCC, seletor adaptativo, diagnóstico de pré-requisitos e validadores factuais para geração de conteúdo e relatórios.
+* **Integrações Opcionais:** Evolution API (WhatsApp) e provedores de LLM (`mock`, Google Gemini ou Anthropic Claude) configuráveis via variáveis de ambiente.
+
+---
+
+## Documentação Adicional
+
+* [Contrato de Produto — Experiência WhatsApp](docs/contrato-produto-whatsapp.md)
+* Especificação completa de arquitetura, regras do motor adaptativo e marcos da PoC disponíveis no documento de design (`docs.pdf`) e nos módulos de domínio em `backend/app/domain/`.

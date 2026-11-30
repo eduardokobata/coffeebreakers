@@ -109,6 +109,16 @@ class Placement:
             for pre in sorted(self.graph.prerequisites(node_id), key=self.graph.topo_index):
                 self._push(d, pre, front=True)
 
+    def skip(self, node_id: str) -> None:
+        """Descarta o nó atual sem resposta (ex.: canal sem questão compatível).
+
+        O nó continua marcado como visitado, então não volta à fila; como não entra em
+        ``answers``, não consome o total de questões nem vira evidência para o BKT.
+        """
+        if node_id != self._pending:
+            raise ValueError(f"o nó {node_id} não é a questão atual do nivelamento")
+        self._pending = None
+
     def estimates(self, params_by_node: Mapping[str, BKTParams] | None = None) -> dict[str, MasteryEstimate]:
         return estimate_from_answers(self.graph, self.answers, params_by_node or {})
 

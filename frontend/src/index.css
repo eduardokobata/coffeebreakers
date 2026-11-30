@@ -1,6 +1,156 @@
+@import "./palette.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Identidade Marco: tokens reutilizados por todos os painéis (aluno, responsável, professor, equipe).
+   Valores em canais RGB; o tema escuro só redefine as variáveis em :root[data-theme="dark"]. */
+@layer base {
+  :root {
+    /* Azul Cobalto: marca, ações primárias, foco e acompanhamento */
+    --color-primary: 37 99 235; /* #2563EB: preenchimentos, texto branco por cima (5,2:1) */
+    --color-primary-hover: 29 78 216; /* #1D4ED8 */
+    --color-primary-strong: 30 64 175; /* #1E40AF: títulos */
+    --color-primary-ink: 37 99 235; /* links e texto azul */
+    --color-primary-soft: 239 246 255; /* #EFF6FF */
+    /* Laranja Vibrante: progresso, engajamento e atenção, com moderação */
+    --color-accent: 249 115 22; /* #F97316 */
+    --color-accent-strong: 234 88 12; /* #EA580C */
+    --color-accent-ink: 194 65 12; /* #C2410C: texto laranja com contraste AA */
+    --color-accent-soft: 255 247 237; /* #FFF7ED */
+    --color-on-accent: 28 16 6; /* texto sobre o laranja (7:1) */
+    /* Superfícies e neutros */
+    --color-canvas: 248 250 252; /* #F8FAFC */
+    --color-surface: 255 255 255; /* #FFFFFF */
+    --color-raised: 241 245 249; /* trilhos, abas e campos em repouso */
+    --color-line: 226 232 240; /* #E2E8F0 */
+    --color-ink: 15 23 42; /* #0F172A */
+    --color-ink-muted: 71 85 105; /* #475569 */
+
+    --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+    --shadow-lift: 0 6px 16px -4px rgb(15 23 42 / 0.10), 0 2px 4px -2px rgb(15 23 42 / 0.06);
+
+    /* Fontes empacotadas no app (sem requisição a terceiros). Gabarito nos títulos, Figtree no texto. */
+    --font-display: "Gabarito Variable", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Figtree Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+    /* Movimento: tempos curtos, curvas sem rebote (taste-skill, motion.md). */
+    --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+    --m-in: 150ms;
+    --m-out: 120ms;
+    --m-press: 90ms;
+    --m-panel: 200ms;
+    --m-page: 280ms;
+    --m-bar: 700ms;
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    /* "Cobalto noturno": camadas de azul-noite em vez de grafite neutro. Cada degrau sobe
+       luminosidade e um pouco de saturação, para separar sem precisar de bordas fortes. */
+    --color-primary: 37 99 235; /* o preenchimento segue cobalto: texto branco mantém 5,2:1 */
+    --color-primary-hover: 59 111 240;
+    --color-primary-strong: 203 221 255;
+    --color-primary-ink: 150 186 255; /* #96BAFF: 7,4:1 sobre a superfície */
+    --color-primary-soft: 30 48 92; /* superfície de estudo: cobalto profundo */
+    --color-accent: 249 115 22;
+    --color-accent-strong: 251 146 60;
+    --color-accent-ink: 254 190 122; /* #FEBE7A */
+    --color-accent-soft: 66 38 20; /* superfície de ação: âmbar escuro */
+    --color-on-accent: 28 16 6;
+    --color-canvas: 17 22 34; /* #111622 */
+    --color-surface: 25 32 48; /* #192030 */
+    --color-raised: 34 43 63; /* #222B3F */
+    --color-line: 48 59 84; /* #303B54 */
+    --color-ink: 236 240 248; /* branco levemente azulado */
+    --color-ink-muted: 168 179 201; /* #A8B3C9: 7:1 sobre a superfície */
+
+    /* Elevação: fio de luz no topo + sombra larga e fria. */
+    --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(2 6 18 / 0.4);
+    --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -18px rgb(2 6 18 / 0.75);
+    color-scheme: dark;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: rgb(var(--color-canvas));
+    color: rgb(var(--color-ink));
+    transition: background-color 0.2s ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-primary-ink));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(var(--color-primary) / 0.25);
+  }
+}
+
+/* Profundidade das páginas abertas: um brilho azul e outro quente, bem fracos, no topo. */
+.page-glow {
+  background-image:
+    radial-gradient(900px 420px at 12% -8%, rgb(var(--color-primary) / 0.07), transparent 70%),
+    radial-gradient(700px 360px at 92% -12%, rgb(var(--color-accent) / 0.05), transparent 70%);
+  background-repeat: no-repeat;
+}
+:root[data-theme="dark"] .page-glow {
+  background-image:
+    radial-gradient(900px 460px at 12% -8%, rgb(var(--color-primary) / 0.16), transparent 70%),
+    radial-gradient(700px 380px at 92% -12%, rgb(var(--color-accent) / 0.07), transparent 70%);
+}
+
+/* Fio de marca sob os cabeçalhos: cobalto que passa ao laranja e some. */
+.brand-rule {
+  position: relative;
+}
+.brand-rule::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--color-primary) / 0.55) 25%, rgb(var(--color-accent) / 0.55) 60%, transparent);
+  pointer-events: none;
+}
+:root[data-theme="dark"] .brand-rule::after {
+  background: linear-gradient(90deg, transparent, rgb(var(--color-primary) / 0.9) 25%, rgb(var(--color-accent) / 0.8) 60%, transparent);
+}
+
+/* No escuro, cartões ganham um véu cobalto quase imperceptível no topo: profundidade sem cinza chapado. */
+:root[data-theme="dark"] [data-card] {
+  background-image: linear-gradient(180deg, rgb(var(--color-primary) / 0.05), transparent 120px);
+}
+
+/* A logo tem uma variante por tema; a outra fica escondida. */
+:root:not([data-theme="dark"]) .logo-dark,
+:root[data-theme="dark"] .logo-light {
+  display: none;
+}
+
+/* Números e métricas alinhados em colunas. */
+.tabular-nums,
+[role="meter"],
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+}
 
 @keyframes fall {
   from {
@@ -26,8 +176,213 @@
   animation: pop 0.25s ease-out;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-pop {
-    animation: none;
+
+
+
+/* ---------- Movimento ---------- */
+
+/* Entrada de página: título e blocos sobem 12px e aparecem uma vez ao abrir a tela. */
+@keyframes m-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.m-rise {
+  animation: m-rise 520ms var(--ease-enter) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* O grifo laranja do título é traçado uma vez, depois que o título chega. */
+@keyframes m-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.m-draw {
+  stroke-dasharray: 1;
+  animation: m-draw 650ms var(--ease-enter) 380ms both;
+}
+
+/* Troca de tela nas áreas logadas: o conteúdo novo chega com um passo curto. */
+@keyframes m-page {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.m-page {
+  animation: m-page var(--m-page) var(--ease-enter) both;
+}
+
+/* Menus: aparecem descendo 6px. */
+@keyframes m-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.m-drop {
+  animation: m-drop var(--m-panel) var(--ease-ui) both;
+}
+
+/* Indicadores (aba, item ativo): o traço cresce do centro ao ser escolhido. */
+@keyframes m-indicator {
+  from {
+    transform: scaleX(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.m-indicator::after,
+.m-indicator::before {
+  animation: m-indicator 240ms var(--ease-ui) both;
+}
+
+/* Barras de progresso: o preenchimento anda por transform, nunca por largura. */
+.m-bar {
+  transform-origin: left center;
+  transition: transform var(--m-bar) var(--ease-enter);
+}
+
+/* Botões: sobem 1px no hover (só com mouse) e afundam ao clicar. */
+.m-btn {
+  transition:
+    transform var(--m-out) var(--ease-ui),
+    background-color var(--m-in) var(--ease-ui),
+    border-color var(--m-in) var(--ease-ui),
+    color var(--m-in) var(--ease-ui),
+    box-shadow var(--m-in) var(--ease-ui);
+}
+@media (hover: hover) and (pointer: fine) {
+  .m-btn:not(:disabled):hover {
+    transform: translateY(-1px);
+    transition-duration: var(--m-in);
+  }
+}
+.m-btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: var(--m-press);
+}
+
+/* Cartões com link: sobem 2px e a borda escurece um degrau. Cartões sem link não se mexem. */
+a > [data-card],
+.m-lift {
+  transition:
+    transform 180ms var(--ease-ui),
+    border-color 180ms var(--ease-ui),
+    box-shadow 180ms var(--ease-ui);
+}
+@media (hover: hover) and (pointer: fine) {
+  a:hover > [data-card],
+  .m-lift:hover {
+    transform: translateY(-2px);
+    border-color: rgb(var(--color-primary) / 0.35);
+    box-shadow: var(--shadow-lift);
+  }
+}
+a:active > [data-card],
+.m-lift:active {
+  transform: translateY(0) scale(0.995);
+}
+
+/* ---------- Acessibilidade (Configurações) ---------- */
+
+/* Tamanho do texto: o app usa rem, então tudo acompanha. */
+:root[data-font="grande"] {
+  font-size: 112.5%;
+}
+:root[data-font="maior"] {
+  font-size: 125%;
+}
+
+/* Leitura facilitada: mais espaço entre letras, palavras e linhas. */
+:root[data-spacing="amplo"] body {
+  letter-spacing: 0.02em;
+  word-spacing: 0.08em;
+}
+:root[data-spacing="amplo"] :is(p, li, dd, dt, label, td, summary, blockquote) {
+  line-height: 1.75 !important;
+}
+:root[data-spacing="amplo"] :is(p, li, dd) + :is(p, li, dd) {
+  margin-top: 0.6em;
+}
+
+/* Alto contraste: textos secundários escurecem (ou clareiam), bordas ficam visíveis. */
+:root[data-contrast="alto"] {
+  --color-ink: 0 0 0;
+  --color-ink-muted: 31 41 55;
+  --color-line: 100 116 139;
+  --color-primary-ink: 29 78 216;
+  --color-primary-strong: 23 37 84;
+  --color-accent-ink: 154 52 18;
+  --pal-slate-400: 71 85 105;
+  --pal-slate-500: 51 65 85;
+  --pal-slate-600: 30 41 59;
+}
+:root[data-contrast="alto"][data-theme="dark"] {
+  --color-canvas: 14 17 23;
+  --color-surface: 20 24 32;
+  --color-ink: 255 255 255;
+  --color-ink-muted: 226 230 237;
+  --color-line: 128 138 158;
+  --color-primary-ink: 183 207 255;
+  --color-primary-strong: 219 232 255;
+  --color-accent-ink: 255 212 168;
+  --pal-slate-400: 190 197 210;
+  --pal-slate-500: 210 215 224;
+  --pal-slate-600: 225 229 236;
+}
+:root[data-contrast="alto"] :focus-visible {
+  outline-width: 3px;
+}
+:root[data-contrast="alto"] a:not([class*="bg-"]) {
+  text-decoration-line: underline;
+  text-underline-offset: 3px;
+}
+
+/* Menos movimento: pelo sistema ou pela escolha no app. As cores ainda mudam;
+   nada se desloca. Os jogos ([data-game]) mantêm a mecânica deles. */
+@media (prefers-reduced-motion: reduce) {
+  *:not([data-game] *),
+  *:not([data-game] *)::before,
+  *:not([data-game] *)::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion="reduzido"] *:not([data-game] *),
+:root[data-motion="reduzido"] *:not([data-game] *)::before,
+:root[data-motion="reduzido"] *:not([data-game] *)::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion="reduzido"] .m-btn:active,
+:root[data-motion="reduzido"] a:hover > [data-card],
+:root[data-motion="reduzido"] .m-lift:hover {
+  transform: none !important;
 }

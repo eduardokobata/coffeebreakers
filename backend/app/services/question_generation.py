@@ -1,7 +1,7 @@
 """Geração de rascunhos de questões com LLM, para a curadoria (seção 5 do design).
 
 Fluxo:
-1. O revisor pede N questões para uma habilidade (opcionalmente num nível).
+1. O professor pede N questões para uma habilidade (opcionalmente num nível).
 2. O LLM escreve enunciado, alternativas, gabarito sugerido e resolução.
 3. O código verifica cada rascunho (formato, contas, gabarito, repetição).
    - passou  -> "em_revisao": aparece para o educador decidir;

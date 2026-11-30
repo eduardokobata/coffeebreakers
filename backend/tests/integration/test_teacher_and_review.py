@@ -52,7 +52,7 @@ def test_teacher_cannot_open_other_classes(full):
 
 def test_review_queue_orders_by_flags_then_usage(full):
     client, login = full
-    q = client.get("/api/revisao/fila", headers=login("revisor@equipe.demo")).json()
+    q = client.get("/api/revisao/fila", headers=login("prof.ana@escola.demo")).json()
     content = q["content"]
     assert content[0]["node"]["id"] == "EF06MA05" and len(content[0]["flags"]) == 2
     generated = [c for c in content if not c["flags"]]
@@ -61,12 +61,12 @@ def test_review_queue_orders_by_flags_then_usage(full):
     assert approved_flagged["can_change"] is False
     assert q["questions"][0]["id"] == "EF07MA17-q3"
     assert q["auto_rejected"] and "0,8" in q["auto_rejected"][0]["notes"]
-    assert client.get("/api/revisao/fila", headers=login("prof.ana@escola.demo")).status_code == 403
+    assert client.get("/api/revisao/fila", headers=login("maria@familia.demo")).status_code == 403
 
 
 def test_validate_and_reject_generated_content(full):
     client, login = full
-    rev = login("revisor@equipe.demo")
+    rev = login("prof.ana@escola.demo")
     content = client.get("/api/revisao/fila", headers=rev).json()["content"]
     flagged = content[0]
     res = client.post(f"/api/revisao/conteudo/{flagged['id']}/validar", headers=rev).json()
@@ -92,7 +92,7 @@ def test_validate_and_reject_generated_content(full):
 
 def test_suspended_question_leaves_selection(full):
     client, login = full
-    rev = login("revisor@equipe.demo")
+    rev = login("prof.ana@escola.demo")
     res = client.post("/api/revisao/questoes/EF07MA17-q3/suspender",
                       json={"justificativa": "Revisar redação sobre grandezas inversas."}, headers=rev).json()
     assert res["status"] == "suspensa"
@@ -104,7 +104,7 @@ def test_suspended_question_leaves_selection(full):
 
 def test_package_decision_requires_justification_on_rejection(full):
     client, login = full
-    rev = login("revisor@equipe.demo")
+    rev = login("prof.ana@escola.demo")
     pkgs = client.get("/api/revisao/pacotes", headers=rev).json()
     assert len(pkgs) == 41 and all(p["status"] == "aprovado" for p in pkgs)
     assert client.post("/api/revisao/pacotes/EF69LP05/decidir", json={"status": "rejeitado"}, headers=rev).status_code == 422
@@ -117,7 +117,7 @@ def test_package_decision_requires_justification_on_rejection(full):
 
 def test_minigame_variant_review(full):
     client, login = full
-    rev = login("revisor@equipe.demo")
+    rev = login("prof.ana@escola.demo")
     games = client.get("/api/revisao/fila", headers=rev).json()["minigames"]
     assert games, "a simulação gera variações novas por código"
     res = client.post(f"/api/revisao/minijogos/{games[0]['id']}/decidir", json={"status": "aprovado"}, headers=rev).json()
@@ -126,7 +126,7 @@ def test_minigame_variant_review(full):
 
 def test_graph_proposals_are_reviewed_but_never_applied(full):
     client, login = full
-    rev = login("revisor@equipe.demo")
+    rev = login("prof.ana@escola.demo")
     props = client.get("/api/revisao/propostas", headers=rev).json()
     assert props, "o seed roda o mantenedor do grafo"
     before = len(props)

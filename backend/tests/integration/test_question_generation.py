@@ -34,13 +34,14 @@ BAD_MC = QuestionDraft("Qual destas frações é equivalente a 1/2?", "multipla_
 
 
 def _rev(api):
-    return api.login("revisor@equipe.demo")
+    return api.login("prof.ana@escola.demo")
 
 
-def test_generation_requires_reviewer(api):
-    prof = api.login("prof.ana@escola.demo")
-    res = api.client.post("/api/revisao/questoes/gerar", json={"no": NODE}, headers=prof)
-    assert res.status_code == 403
+def test_generation_requires_teacher(api):
+    # A revisão de conteúdo é do professor; responsável e equipe não geram questões.
+    for email in ("maria@familia.demo", "admin@escola.demo"):
+        res = api.client.post("/api/revisao/questoes/gerar", json={"no": NODE}, headers=api.login(email))
+        assert res.status_code == 403
 
 
 def test_mock_generation_goes_to_review_and_not_to_students(api, db_session):

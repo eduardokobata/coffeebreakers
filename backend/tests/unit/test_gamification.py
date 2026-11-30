@@ -30,7 +30,9 @@ from app.domain.gamification import (
     compute_streak,
     earned_badges,
     limits_status,
-    unlocked_avatars,
+    SKINS,
+    parse_avatar,
+    skin_unlocked,
 )
 
 TODAY = date(2026, 11, 29)
@@ -44,7 +46,7 @@ def test_streak_counts_consecutive_days_ending_today_or_yesterday():
     assert compute_streak(set(), TODAY) == 0
 
 
-def test_badges_and_avatars():
+def test_badges():
     stats = Stats(answers=12, nodes_completed=6, reviews_completed=1, games_finished=0, streak=3, level=2,
                   placement_done=True)
     earned = earned_badges(stats)
@@ -52,8 +54,21 @@ def test_badges_and_avatars():
     assert "jogador" not in earned and "dez_nos" not in earned
     progress = {b["id"]: b for b in badge_progress(stats)}
     assert progress["dez_nos"]["value"] == 6 and progress["dez_nos"]["goal"] == 10
-    avatars = unlocked_avatars(earned)
-    assert "🌱" in avatars and "🦉" in avatars and "🐢" not in avatars
+
+
+def test_skins_have_both_versions_and_unlock_only_by_chispas():
+    assert SKINS[0].id == "classico" and SKINS[0].chispas == 0
+    assert [s.chispas for s in SKINS] == sorted(s.chispas for s in SKINS)
+    assert len({s.id for s in SKINS}) == len(SKINS) >= 6
+    for skin in SKINS:
+        for variant in ("p", "f"):
+            assert parse_avatar(f"{skin.id}-{variant}") == (skin, variant)
+            assert len(f"{skin.id}-{variant}") <= 16  # cabe na coluna
+    astronauta = next(s for s in SKINS if s.id == "astronauta")
+    assert not skin_unlocked(astronauta, astronauta.chispas - 1) and skin_unlocked(astronauta, astronauta.chispas)
+    # Nada que não seja skin do Marco vira foto de perfil.
+    for value in ("🌱", "https://exemplo.com/foto.png", "data:image/png;base64,AAA", "astronauta", "astronauta-x", "pirata-p"):
+        assert parse_avatar(value) is None
 
 
 def test_active_minutes_caps_long_gaps():
@@ -69,3 +84,12 @@ def test_limits_are_off_by_default_and_work_when_set():
     on = limits_status(60, 20, 61, 25)
     assert on.enabled and on.cap_reached and on.break_due
     assert not limits_status(60, 20, 30, 5).cap_reached
+
+
+def test_demo_avatars_are_always_unlocked_and_stable():
+    from app.domain.gamification import demo_avatar
+    for sid, chispas in (("aluno-lucas", 578), ("t6a-01", 120), ("x", 0), ("y", 5000)):
+        value = demo_avatar(sid, chispas)
+        skin, _ = parse_avatar(value)
+        assert skin_unlocked(skin, chispas)
+        assert demo_avatar(sid, chispas) == value

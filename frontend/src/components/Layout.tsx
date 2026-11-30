@@ -1,38 +1,89 @@
 import type { ReactNode } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
-import { useAuth } from "../auth";
+import { HOME_BY_ROLE, useAuth } from "../auth";
+import { AccountMenu } from "./AccountMenu";
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
-const ROLE_LABEL: Record<string, string> = {
-  aluno: "Aluno",
-  responsavel: "Responsável",
-  professor: "Professor(a)",
-  admin_escola: "Administração da escola",
-  revisor: "Revisão de conteúdo",
-};
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: ReactNode;
+  end?: boolean;
+}
 
-export function Shell({ nav, children }: { nav?: { to: string; label: string; icon: string; end?: boolean }[]; children?: ReactNode }) {
-  const { me, logout } = useAuth();
+/**
+ * Moldura das áreas logadas. Com `nav`, a navegação fica no topo a partir de 768px e numa
+ * barra inferior no celular. `wide` abre espaço para telas de gestão (tabelas, duas colunas).
+ */
+export function Shell({
+  nav,
+  wide,
+  glow,
+  children,
+}: {
+  nav?: NavItem[];
+  wide?: boolean;
+  /** Brilho cobalto/laranja no topo (área do aluno). */
+  glow?: boolean;
+  children?: ReactNode;
+}) {
+  const { me } = useAuth();
+  const { pathname } = useLocation();
+  const width = wide ? "max-w-6xl" : "max-w-3xl";
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <div>
-            <div className="text-lg font-bold text-[#1c5cab]">Trilha BNCC</div>
-            {me && (
-              <div className="text-xs text-slate-500">
-                {me.user.name} · {ROLE_LABEL[me.user.role]}
-              </div>
+    <div className={`min-h-screen bg-canvas ${glow ? "page-glow" : ""}`}>
+      <a
+        href="#conteudo"
+        className="sr-only z-50 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-primary-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
+      >
+        Pular para o conteúdo
+      </a>
+      <header className="brand-rule sticky top-0 z-20 border-b border-line/60 bg-surface/90 backdrop-blur">
+        <div className={`mx-auto flex h-16 items-center justify-between gap-3 px-4 sm:px-6 ${width}`}>
+          <div className="flex min-w-0 items-center gap-4">
+            <Link to={me ? HOME_BY_ROLE[me.user.role] : "/"} className="shrink-0 rounded-lg" aria-label="Marco, página inicial">
+              <Logo className="h-6 sm:h-7" />
+            </Link>
+            {nav && (
+              <nav aria-label="Seções" className="hidden items-stretch md:flex">
+                {nav.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      `relative flex h-16 items-center px-3 text-sm font-medium transition ${
+                        isActive
+                          ? "m-indicator text-ink after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent"
+                          : "text-ink-muted hover:text-ink"
+                      }`
+                    }
+                  >
+                    {item.label}
+                  </NavLink>
+                ))}
+              </nav>
             )}
           </div>
-          <button onClick={logout} className="rounded-lg px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100">
-            Sair
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <ThemeToggle />
+            <AccountMenu />
+          </div>
         </div>
       </header>
-      <main className={`mx-auto max-w-2xl px-4 py-5 ${nav ? "pb-24" : ""}`}>{children ?? <Outlet />}</main>
+      <main id="conteudo" className={`mx-auto px-4 py-6 sm:px-6 ${width} ${nav ? "pb-28 md:pb-10" : "pb-10"}`}>
+        {/* A chave reinicia a animação de entrada a cada troca de tela. */}
+        <div key={pathname} className="m-page">
+          {children ?? <Outlet />}
+        </div>
+      </main>
       {nav && (
-        <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
+        <nav
+          aria-label="Seções"
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        >
           <div className="mx-auto flex max-w-2xl">
             {nav.map((item) => (
               <NavLink
@@ -40,14 +91,14 @@ export function Shell({ nav, children }: { nav?: { to: string; label: string; ic
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex flex-1 flex-col items-center gap-0.5 py-2 text-xs ${
-                    isActive ? "font-semibold text-[#1c5cab]" : "text-slate-500"
+                  `relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium transition ${
+                    isActive
+                      ? "m-indicator text-ink before:absolute before:top-0 before:h-0.5 before:w-8 before:rounded-full before:bg-accent"
+                      : "text-ink-muted"
                   }`
                 }
               >
-                <span className="text-lg" aria-hidden>
-                  {item.icon}
-                </span>
+                {item.icon}
                 {item.label}
               </NavLink>
             ))}

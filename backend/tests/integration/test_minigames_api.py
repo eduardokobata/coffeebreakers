@@ -111,14 +111,23 @@ def test_achievements_streak_and_avatars(api):
     bia = api.login("bia@aluno.demo")
     ach = api.client.get("/api/alunos/aluno-bia/conquistas", headers=bia).json()
     assert ach["streak"] == 0 and not any(b["earned"] for b in ach["badges"])
-    locked = api.client.put("/api/alunos/eu/avatar", json={"avatar": "🦉"}, headers=bia)
+    assert ach["avatar"] == "classico-p"
+    skins = {s["id"]: s for s in ach["skins"]}
+    assert skins["classico"]["unlocked"] and not skins["astronauta"]["unlocked"]
+    assert skins["astronauta"]["missing"] == skins["astronauta"]["chispas"] - ach["xp"]
+    locked = api.client.put("/api/alunos/eu/avatar", json={"avatar": "astronauta-f"}, headers=bia)
     assert locked.status_code == 422
+    assert "Chispas" in locked.json()["detail"]["message"]
+    for external in ("🦉", "https://exemplo.com/eu.jpg", "data:image/png;base64,AAAA"):
+        res = api.client.put("/api/alunos/eu/avatar", json={"avatar": external}, headers=bia)
+        assert res.status_code == 422 and "não é possível enviar fotos" in res.json()["detail"]["message"]
     res = api.client.post("/api/estudo/responder", json={"question_id": "EF06MA01-q1", "response": "0,5"}, headers=bia).json()
     assert [b["id"] for b in res["new_badges"]] == ["primeiro_passo"]
     assert res["streak"] == 1
     ach = api.client.get("/api/alunos/aluno-bia/conquistas", headers=bia).json()
     assert ach["streak"] == 1
-    assert api.client.put("/api/alunos/eu/avatar", json={"avatar": "🌱"}, headers=bia).status_code == 200
+    ok = api.client.put("/api/alunos/eu/avatar", json={"avatar": "classico-f"}, headers=bia)
+    assert ok.status_code == 200 and ok.json()["avatar"] == "classico-f"
     # responsável também vê as conquistas
     assert api.client.get("/api/alunos/aluno-bia/conquistas", headers=api.login("maria@familia.demo")).status_code == 200
 
@@ -145,21 +154,34 @@ def test_daily_cap_hook_blocks_games_and_pauses_study(api, daily_cap):
     assert res.status_code == 423 and res.json()["detail"]["code"] == "limite_diario"
 
 
-def test_engagement_metrics_for_team(api, db_session):
-    bia = api.login("bia@aluno.demo")
-    game = start(api, bia, "chuva_respostas", "verbos", "EF06LP04").json()
+def test_engagement_metrics_for_teacher_and_school(api, db_session):
+    lucas = api.login("lucas@aluno.demo")  # aluno do 7º B, turma da prof. Ana
+    game = start(api, lucas, "chuva_respostas", "verbos", "EF06LP04").json()
     api.client.post(f"/api/minijogos/{game['session_id']}/finalizar",
-                    json={"submission": perfect(db_session, game["session_id"])}, headers=bia)
-    m = api.client.get("/api/metricas/engajamento", headers=api.login("revisor@equipe.demo")).json()
+                    json={"submission": perfect(db_session, game["session_id"])}, headers=lucas)
+    bia = api.login("bia@aluno.demo")
+    m = api.client.get("/api/metricas/engajamento", headers=api.login("prof.ana@escola.demo")).json()
     features = {f["feature"]: f for f in m["features"]}
     assert features["minijogo"]["students"] == 1
     assert m["games"][0]["template_id"] == "chuva_respostas"
     assert len(m["weekly_active"]) == 4
     assert api.client.get("/api/metricas/engajamento", headers=bia).status_code == 403
     admin = api.client.get("/api/metricas/engajamento", headers=api.login("admin@escola.demo")).json()
-    assert admin["students"] < m["students"]  # admin só vê alunos da escola
+    assert admin["students"] >= m["students"]  # escola inteira x turmas da professora
 
 
 def test_seeded_variants_are_all_playable(api, db_session):
     rows = db_session.scalars(select(MinigameVariant)).all()
     assert len(rows) == 39 and all(r.status == "jogavel" and r.trust == "aprovado" for r in rows)
+
+
+def test_skins_unlock_as_chispas_grow(api, db_session):
+    from app.models import StudentProfile
+    profile = db_session.get(StudentProfile, "aluno-bia")
+    profile.xp = 760  # passou dos 750 do Marco Astronauta
+    db_session.commit()
+    bia = api.login("bia@aluno.demo")
+    res = api.client.put("/api/alunos/eu/avatar", json={"avatar": "astronauta-f"}, headers=bia)
+    assert res.status_code == 200
+    me = api.client.get("/api/auth/me", headers=bia).json()
+    assert me["student"]["avatar"] == "astronauta-f"

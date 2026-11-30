@@ -16,5 +16,6 @@ def student_summary(db: Session, profile: StudentProfile) -> dict:
         "guardian_name": profile.guardian.name,
         "consent": access.has_consent(db, profile.user_id),
         "placement_status": profile.placement_status,
-        "xp": profile.xp,
+        "xp": profile.xp,  # Chispas
+        "avatar": profile.avatar,
     }

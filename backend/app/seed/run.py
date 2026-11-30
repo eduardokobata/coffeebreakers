@@ -16,7 +16,7 @@ def is_seeded(db: Session) -> bool:
 
 def seed_all(db: Session, simulate: bool = True) -> dict:
     graph_service.invalidate()
-    synthetic = load_accounts(db)  # antes do conteúdo: itens validados referenciam o revisor
+    synthetic = load_accounts(db)  # antes do conteúdo: itens validados referenciam a professora
     load_graph_and_content(db)
     load_minigames(db)
     db.commit()

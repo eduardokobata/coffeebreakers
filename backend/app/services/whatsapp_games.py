@@ -121,8 +121,8 @@ def answer(db: Session, student_id: str, text: str) -> str:
             return str(exc)
         row.phase, row.minigame_session_id, row.game_state = "pronto", None, {}
         db.commit()
-        return f"{result['summary']}\n+{result['xp_gained']} XP. Desafio final preparado!"
+        return f"{result['summary']}\n+{result['xp_gained']} Chispas ✨ Desafio final preparado."
     result = minigame_service.finish(db, student_id, session.id, {})
     row.phase, row.minigame_session_id, row.game_state = "pronto", None, {}
     db.commit()
-    return f"{result['summary']}\n+{result['xp_gained']} XP. Desafio final preparado!"
+    return f"{result['summary']}\n+{result['xp_gained']} Chispas ✨ Desafio final preparado."

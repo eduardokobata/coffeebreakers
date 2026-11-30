@@ -49,7 +49,8 @@ def class_dashboard(db: Session, teacher: User, class_id: str) -> dict:
                          .order_by(AnswerEvent.answered_at.desc()).limit(1))
         open_review = diagnostico.active(db, sid)
         students.append({
-            "id": sid, "name": user.name, "xp": profile.xp, "placement_status": profile.placement_status,
+            "id": sid, "name": user.name, "xp": profile.xp, "avatar": profile.avatar,
+            "placement_status": profile.placement_status,
             "chapters": {ch: round(v, 4) for ch, v in by_chapter.items()},
             "completed_nodes": sum(1 for ev in evs.values() if is_completed(ev.state)),
             "remediation_nodes": sum(1 for ev in evs.values() if ev.state == NodeState.EM_REMEDIACAO),
@@ -58,6 +59,7 @@ def class_dashboard(db: Session, teacher: User, class_id: str) -> dict:
         })
 
     names = {s["id"]: s["name"] for s in students}
+    avatars = {s["id"]: s["avatar"] for s in students}
     affected = {n: gap_students[n] | remediation[n] for n in set(gap_students) | set(remediation)}
     gaps = sorted(affected.items(), key=lambda kv: (-len(kv[1]), lg.graph.topo_index(kv[0])))[:TOP_GAPS]
     homeworks = db.scalars(select(Homework).where(Homework.class_id == cls.id).order_by(Homework.created_at.desc())).all()
@@ -71,6 +73,8 @@ def class_dashboard(db: Session, teacher: User, class_id: str) -> dict:
         "gaps": [
             {"node_id": node, "title": lg.nodes[node].title, "chapter": lg.graph.chapter_of(node).title,
              "students": sorted(names[s] for s in sids if s in names), "count": len(sids),
+             "people": sorted(({"id": s, "name": names[s], "avatar": avatars[s]} for s in sids if s in names),
+                              key=lambda p: p["name"]),
              "from_diagnosis": len(gap_students[node]), "in_remediation": len(remediation[node])}
             for node, sids in gaps
         ],

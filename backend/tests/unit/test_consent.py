@@ -47,7 +47,8 @@ def test_enrollment_requires_consent_and_respects_cap():
     with pytest.raises(ConsentRequired):
         check_enrollment("a", consented=False, current_members=[])
     check_enrollment("a", consented=True, current_members=[f"s{i}" for i in range(MAX_CLASS_SIZE - 1)])
-    with pytest.raises(EnrollmentError, match="20"):
+    assert MAX_CLASS_SIZE == 150  # sem limite de 20; 150 é o teto técnico
+    with pytest.raises(EnrollmentError, match="150"):
         check_enrollment("a", consented=True, current_members=[f"s{i}" for i in range(MAX_CLASS_SIZE)])
     with pytest.raises(EnrollmentError):
         check_enrollment("a", consented=True, current_members=["a"])

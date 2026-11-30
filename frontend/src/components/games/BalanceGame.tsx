@@ -40,7 +40,7 @@ export function BalanceGame({
           <g>
             {boxes.map((_, i) => (
               <g key={i}>
-                <rect x={50 + (i % 4) * 28} y={92 - Math.floor(i / 4) * 28} width="24" height="24" rx="4" fill="#2a78d6" />
+                <rect x={50 + (i % 4) * 28} y={92 - Math.floor(i / 4) * 28} width="24" height="24" rx="4" fill="#2563EB" />
                 <text x={62 + (i % 4) * 28} y={109 - Math.floor(i / 4) * 28} textAnchor="middle" fontSize="13" fill="#fff" fontWeight="700">
                   x
                 </text>
@@ -67,7 +67,7 @@ export function BalanceGame({
         <p className={`text-center text-sm font-medium ${solved ? "text-green-800" : "text-slate-700"}`} role="status">
           Com x = {last}: {pub.a > 1 ? `${pub.a} × ${last}` : last}
           {pub.b ? ` + ${pub.b}` : ""} = {left} {solved ? "= " : diff > 0 ? "> " : "< "}
-          {pub.c} {solved ? "— equilibrou! 🎉" : diff > 0 ? "— lado das caixas pesou mais" : "— lado das caixas ficou leve"}
+          {pub.c} {solved ? "— equilibrada" : diff > 0 ? "— lado das caixas pesou mais" : "— lado das caixas ficou leve"}
         </p>
       )}
       {!solved && !out && (

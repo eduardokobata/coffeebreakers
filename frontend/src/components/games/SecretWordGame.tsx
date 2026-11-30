@@ -70,7 +70,7 @@ export function SecretWordGame({
         {Array.from({ length: emptyRows }).map((_, i) => (
           <div key={`e${i}`} className="flex justify-center gap-1">
             {Array.from({ length: pub.length }).map((_, j) => (
-              <span key={j} className={`${cell} rounded-lg border-2 border-slate-200 bg-white`} />
+              <span key={j} className={`${cell} rounded-lg border-2 border-slate-200 bg-surface`} />
             ))}
           </div>
         ))}
@@ -88,7 +88,7 @@ export function SecretWordGame({
           maxLength={pub.length + 2}
           autoCapitalize="none"
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-xl border-2 border-slate-200 px-3 py-2 text-lg tracking-widest focus:border-[#2a78d6] focus:outline-none"
+          className="min-w-0 flex-1 rounded-xl border-2 border-slate-200 px-3 py-2 text-lg tracking-widest focus:border-primary focus:outline-none"
           placeholder={`${pub.length} letras`}
           disabled={busy || emptyRows === 0}
         />

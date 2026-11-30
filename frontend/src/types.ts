@@ -1,4 +1,4 @@
-export type Role = "aluno" | "responsavel" | "professor" | "admin_escola" | "revisor";
+export type Role = "aluno" | "responsavel" | "professor" | "admin_escola";
 
 export type NodeState =
   | "bloqueado"
@@ -21,7 +21,10 @@ export interface StudentSummary extends User {
   guardian_name: string;
   consent: boolean;
   placement_status: "pendente" | "em_andamento" | "concluido";
+  /** Chispas acumuladas. */
   xp: number;
+  /** Foto de perfil do aluno: "<skin>-<p|f>". */
+  avatar?: string;
 }
 
 export interface WhatsAppContact {
@@ -43,12 +46,18 @@ export interface Me {
   children?: StudentSummary[];
 }
 
+export interface DemoTag {
+  label: string;
+  tone: "neutral" | "primary" | "accent";
+}
+
 export interface DemoAccount {
   email: string;
   name: string;
   role: Role;
   note: string;
-  password: string;
+  role_label?: string;
+  tags?: DemoTag[];
 }
 
 export interface NodeRef {
@@ -274,13 +283,25 @@ export interface GameFinish {
   streak: number;
 }
 
+export interface SkinInfo {
+  id: string;
+  name: string;
+  /** Total de Chispas que libera a skin. */
+  chispas: number;
+  level: number;
+  unlocked: boolean;
+  missing: number;
+}
+
 export interface Achievements {
   streak: number;
+  /** Chispas acumuladas (o backend ainda chama de xp). */
   xp: number;
   level: { level: number; xp_in_level: number; xp_to_next: number };
   badges: (NewBadge & { goal: number; value: number; earned: boolean; earned_at: string | null })[];
+  /** Foto de perfil: "<skin>-<p|f>". */
   avatar: string;
-  avatars: { icon: string; unlocked: boolean; requires: string | null }[];
+  skins: SkinInfo[];
 }
 
 export interface Limits {
@@ -293,6 +314,10 @@ export interface Limits {
 }
 
 export interface ClassMember extends StudentSummary {}
+
+export interface SchoolStudent extends StudentSummary {
+  classes: string[];
+}
 
 export interface SchoolClassInfo {
   id: string;
@@ -352,6 +377,8 @@ export interface ClassDashboard {
     id: string;
     name: string;
     xp: number;
+    /** Foto de perfil do aluno: "<skin>-<p|f>". */
+    avatar: string;
     placement_status: string;
     chapters: Record<string, number>;
     completed_nodes: number;
@@ -359,7 +386,16 @@ export interface ClassDashboard {
     days_since_last_activity: number | null;
     open_review: string | null;
   }[];
-  gaps: { node_id: string; title: string; chapter: string; students: string[]; count: number; from_diagnosis: number; in_remediation: number }[];
+  gaps: {
+    node_id: string;
+    title: string;
+    chapter: string;
+    students: string[];
+    people: { id: string; name: string; avatar: string }[];
+    count: number;
+    from_diagnosis: number;
+    in_remediation: number;
+  }[];
   homeworks: HomeworkSummary[];
 }
 

@@ -11,8 +11,9 @@ from app.services import question_generation, review_service
 from app.services.question_generation import GenerationError, GenerationUnavailable
 from app.services.review_service import ReviewError
 
-router = APIRouter(prefix="/api/revisao", tags=["revisão de conteúdo (educadores)"])
-reviewer_only = require_role(Role.REVISOR)
+router = APIRouter(prefix="/api/revisao", tags=["revisão de conteúdo (professores)"])
+# Revisão de conteúdo, vínculos e minijogos é atribuição do professor.
+reviewer_only = require_role(Role.PROFESSOR)
 
 
 class NoteIn(BaseModel):

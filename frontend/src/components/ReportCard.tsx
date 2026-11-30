@@ -40,7 +40,7 @@ export function ReportCard({ studentId, compact = false }: { studentId: string; 
       <p className="mt-2 whitespace-pre-line leading-relaxed text-slate-800">{data.text}</p>
       {!compact && (
         <>
-          <p className="mt-2 text-[11px] text-slate-500">
+          <p className="mt-2 text-[0.6875rem] text-slate-500">
             {data.generator_label}. O texto usa apenas os dados registrados no app.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -59,7 +59,7 @@ export function ReportCard({ studentId, compact = false }: { studentId: string; 
               Baixar PDF
             </Button>
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">
+          <p className="mt-2 text-[0.6875rem] text-slate-500">
             O PDF leva dados da criança para fora do app: compartilhe só com quem cuida dela.
           </p>
         </>

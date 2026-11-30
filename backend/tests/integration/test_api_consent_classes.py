@@ -71,25 +71,42 @@ def test_only_the_childs_guardian_manages_consent(api):
     assert api.client.get("/api/responsavel/filhos", headers=api.login("prof.ana@escola.demo")).status_code == 403
 
 
-def test_guardian_creates_child_account_under_their_own(api):
-    rita = api.login("rita@familia.demo")
+def _register_student(api, email, name="Clara Campos", grade=6, guardian="rita@familia.demo"):
+    """Quem cadastra aluno é o professor, sempre com o e-mail de um responsável já cadastrado."""
     res = api.client.post(
-        "/api/responsavel/filhos",
-        json={"name": "Clara Campos", "email": "clara@aluno.demo", "password": "segredo1", "grade": 6},
-        headers=rita,
+        "/api/professor/alunos",
+        json={"name": name, "email": email, "password": "segredo1", "grade": grade, "guardian_email": guardian},
+        headers=api.login("prof.ana@escola.demo"),
     )
-    assert res.status_code == 201
-    child = res.json()
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+def test_teacher_registers_student_linked_to_an_existing_guardian(api):
+    rita = api.login("rita@familia.demo")
+    child = _register_student(api, "clara@aluno.demo")
     assert child["guardian_name"] == "Rita Campos"
+    assert child["school_id"] == "escola-demo"
     assert child["consent"] is False  # conta nasce sem consentimento
     names = [c["name"] for c in api.client.get("/api/responsavel/filhos", headers=rita).json()]
     assert "Clara Campos" in names
-    dup = api.client.post(
-        "/api/responsavel/filhos",
-        json={"name": "Outra", "email": "clara@aluno.demo", "password": "segredo1", "grade": 6},
-        headers=rita,
-    )
-    assert dup.status_code == 409
+    prof = api.login("prof.ana@escola.demo")
+    waiting = {s["email"] for s in api.client.get("/api/professor/alunos", headers=prof).json()}
+    assert "clara@aluno.demo" in waiting  # aguardando a escola alocar numa turma
+    body = {"name": "Outra Pessoa", "email": "clara@aluno.demo", "password": "segredo1", "grade": 6,
+            "guardian_email": "rita@familia.demo"}
+    assert api.client.post("/api/professor/alunos", json=body, headers=prof).status_code == 409
+    missing = api.client.post("/api/professor/alunos", headers=prof,
+                              json={**body, "email": "nova@aluno.demo", "guardian_email": "ninguem@exemplo.com"})
+    assert missing.status_code == 422
+    assert missing.json()["detail"]["code"] == "responsavel_nao_encontrado"
+
+
+def test_guardian_no_longer_creates_children(api):
+    rita = api.login("rita@familia.demo")
+    res = api.client.post("/api/responsavel/filhos", headers=rita,
+                          json={"name": "Clara Campos", "email": "clara@aluno.demo", "password": "segredo1", "grade": 6})
+    assert res.status_code == 405
 
 
 def test_guardian_registers_phone_then_generates_one_time_pairing_code(api, db_session):
@@ -117,9 +134,7 @@ def test_phone_belongs_to_only_one_student_and_guardian_can_unlink(api):
     rita = api.login("rita@familia.demo")
     number = "+55 91 98888-7777"
     assert api.client.put("/api/responsavel/filhos/aluno-lucas/whatsapp", json={"phone": number}, headers=maria).status_code == 200
-    new_child = api.client.post(
-        "/api/responsavel/filhos", json={"name": "Clara Campos", "email": "clara2@aluno.demo", "password": "segredo1", "grade": 6}, headers=rita
-    ).json()
+    new_child = _register_student(api, "clara2@aluno.demo")
     api.client.post(f"/api/responsavel/filhos/{new_child['id']}/consentimento", headers=rita)
     conflict = api.client.put(f"/api/responsavel/filhos/{new_child['id']}/whatsapp", json={"phone": number}, headers=rita)
     assert conflict.status_code == 422
@@ -127,24 +142,27 @@ def test_phone_belongs_to_only_one_student_and_guardian_can_unlink(api):
     assert api.client.delete("/api/responsavel/filhos/aluno-lucas/whatsapp", headers=maria).json()["configured"] is False
 
 
-def test_class_cap_is_20(api):
+def test_class_has_no_limit_of_20_only_the_technical_cap(api, db_session):
+    from app.models import SchoolClass
     admin = api.login("admin@escola.demo")
     turma = api.client.post("/api/admin/turmas", json={"name": "8º C", "grade": 8}, headers=admin).json()
+    assert turma["max_size"] == 150
     rita = api.login("rita@familia.demo")
-    for i in range(21):
+    for i in range(22):  # passa dos antigos 20 sem erro
         email = f"filho{i}@aluno.demo"
-        child = api.client.post(
-            "/api/responsavel/filhos",
-            json={"name": f"Filho {i}", "email": email, "password": "segredo1", "grade": 8},
-            headers=rita,
-        ).json()
+        child = _register_student(api, email, name=f"Filho Número {i}", grade=8)
         api.client.post(f"/api/responsavel/filhos/{child['id']}/consentimento", headers=rita)
         res = api.client.post(f"/api/admin/turmas/{turma['id']}/alunos", json={"student_email": email}, headers=admin)
-        if i < 20:
-            assert res.status_code == 201, res.text
-        else:
-            assert res.status_code == 409
-            assert "20" in res.json()["detail"]["message"]
+        assert res.status_code == 201, res.text
+    # O teto técnico vale como qualquer limite: com a lista cheia, o próximo é recusado.
+    db_session.get(SchoolClass, turma["id"]).max_size = 22
+    db_session.commit()
+    _register_student(api, "extra@aluno.demo", name="Aluno Extra", grade=8)
+    extra = api.client.get("/api/responsavel/filhos", headers=rita).json()
+    sid = next(c["id"] for c in extra if c["email"] == "extra@aluno.demo")
+    api.client.post(f"/api/responsavel/filhos/{sid}/consentimento", headers=rita)
+    res = api.client.post(f"/api/admin/turmas/{turma['id']}/alunos", json={"student_email": "extra@aluno.demo"}, headers=admin)
+    assert res.status_code == 409
 
 
 def test_duplicate_enrollment_and_removal(api):

@@ -111,9 +111,9 @@ export default function GamePlay() {
             </div>
             <p className="mt-1 font-semibold text-slate-900">{finish.summary}</p>
             <p className="text-sm text-slate-600">
-              +{finish.xp_gained} XP · domínio {pct(finish.update.before)} → {pct(finish.update.after)}
+              +{finish.xp_gained} Chispas · domínio {pct(finish.update.before)} → {pct(finish.update.after)}
             </p>
-            <p className="mt-1 text-[11px] text-slate-500">O placar do jogo conta pouco no domínio; o desafio abaixo conta mais.</p>
+            <p className="mt-1 text-[0.6875rem] text-slate-500">O placar do jogo conta pouco no domínio; o desafio abaixo conta mais.</p>
           </div>
           <div className="mt-3">
             <BadgeToasts badges={finish.new_badges} />

@@ -9,7 +9,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
-MAX_CLASS_SIZE = 20
+# Não há limite pedagógico de alunos por turma; 150 é só o teto técnico de uma lista.
+MAX_CLASS_SIZE = 150
 
 
 class ConsentRequired(PermissionError):
@@ -68,4 +69,4 @@ def check_enrollment(
     if student_id in members:
         raise EnrollmentError("o aluno já está nesta turma")
     if len(members) >= max_size:
-        raise EnrollmentError(f"a turma já tem {max_size} alunos (limite da PoC)")
+        raise EnrollmentError(f"a turma chegou a {max_size} alunos, o máximo que o sistema comporta")

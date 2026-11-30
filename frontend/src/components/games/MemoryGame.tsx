@@ -60,8 +60,8 @@ export function MemoryGame({ pub, onFinish }: { pub: { cards: Card[]; pairs: num
                 done
                   ? "border-green-300 bg-green-50 text-green-900"
                   : visible
-                    ? "animate-pop border-[#2a78d6] bg-white text-slate-900"
-                    : "border-[#1c5cab] bg-[#2a78d6] text-white"
+                    ? "animate-pop border-primary bg-surface text-slate-900"
+                    : "border-primary-strong bg-primary text-white"
               }`}
             >
               {visible ? c.text : "?"}

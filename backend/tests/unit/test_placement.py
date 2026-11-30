@@ -77,3 +77,16 @@ def test_estimates_propagate_through_graph(doc_graph):
     # não domina variável -> equações (dependente) também baixo
     assert est["EF07MA18"].p < 0.5
     assert LP not in {doc_graph.discipline_of(n) for n in est}
+
+
+def test_skip_moves_on_without_consuming_the_total_or_creating_evidence(doc_graph):
+    pl = Placement(doc_graph, grade=7, config=PlacementConfig(2, quick=True), disciplines=[MA])
+    skipped = pl.next_node()
+    pl.skip(skipped)
+    following = pl.next_node()
+    assert following not in (None, skipped)
+    assert pl.answers == []
+    pl.record(following, True)
+    assert pl.next_node() not in (None, skipped)  # o total (2) ainda não foi atingido
+    with pytest.raises(ValueError):
+        pl.skip("EF06MA01" if pl.next_node() != "EF06MA01" else "EF07MA13")

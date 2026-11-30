@@ -25,18 +25,18 @@ def _when(days: int) -> str:
 
 def render_student(f: ReportFacts) -> str:
     name = _first_name(f.student_name)
-    lines = [f"Oi, {name}!"]
+    lines = [f"Olá, {name}."]
     if f.strongest:
-        lines.append(f"Você está mandando bem em {f.strongest.title}: {f.strongest.mastery_pct}% de domínio.")
+        lines.append(f"Seu ponto mais forte agora é {f.strongest.title}, com {f.strongest.mastery_pct}% de domínio.")
     if f.answers_recent:
         lines.append(f"Nos últimos {f.window_days} dias você respondeu {f.answers_recent} questões.")
     if f.gaps:
-        lines.append(f"Vamos dar uma revisada rapidinha em {f.gaps[0].title}. Isso vai ajudar no que vem depois.")
+        lines.append(f"A próxima revisão é {f.gaps[0].title}, uma base para o que vem depois.")
     for t in f.trends:
         if t.direction == "subiu":
-            lines.append(f"Seu domínio em {t.chapter_title} subiu {t.delta_pp} pontos. Continue assim!")
+            lines.append(f"Seu domínio em {t.chapter_title} subiu {t.delta_pp} pontos.")
     if f.days_since_last_activity is not None and f.days_since_last_activity >= 2:
-        lines.append(f"Faz {f.days_since_last_activity} dias desde a sua última atividade. Que tal uma missão curta hoje?")
+        lines.append(f"Sua última atividade foi há {f.days_since_last_activity} dias. Uma sessão curta hoje ajuda a manter o ritmo.")
     return " ".join(lines)
 
 
@@ -64,7 +64,7 @@ def render_guardian(f: ReportFacts) -> str:
         base = "que são a base" if len(titles) > 1 else "que é a base"
         parts.append(
             f"O app percebeu que {name} ainda está firmando {joined}, {base} para \"{origin}\". "
-            f"Isso é comum e já entrou numa revisão curta dentro das aulas."
+            f"Isso é comum, e a revisão dessas bases já faz parte do estudo."
         )
     if f.needs_attention:
         parts.append(
@@ -121,7 +121,7 @@ def has_enough_data(total_answers: int) -> bool:
 def render_insufficient(audience: Audience, f: ReportFacts) -> str:
     name = _first_name(f.student_name)
     if audience == Audience.ALUNO:
-        return f"Oi, {name}! Assim que você fizer mais algumas atividades, este espaço vai mostrar como você está indo."
+        return f"Olá, {name}. Depois de mais algumas atividades, este espaço mostra como você está indo."
     if audience == Audience.RESPONSAVEL:
         return (f"{name} ainda começou há pouco tempo no app. Com mais algumas atividades, este relatório passa a "
                 f"mostrar os pontos fortes e o que está sendo reforçado.")

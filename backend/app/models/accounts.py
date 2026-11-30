@@ -12,8 +12,16 @@ class Role(str, Enum):
     ALUNO = "aluno"
     RESPONSAVEL = "responsavel"
     PROFESSOR = "professor"
-    ADMIN_ESCOLA = "admin_escola"
-    REVISOR = "revisor"  # educador da equipe que aprova conteúdo e vínculos
+    ADMIN_ESCOLA = "admin_escola"  # "Equipe" na interface: gestão da escola (turmas, alunos, professores)
+    # O antigo papel "revisor" foi incorporado ao professor (migração 20261129_03).
+
+
+ROLE_LABELS = {
+    Role.ALUNO.value: "Aluno",
+    Role.PROFESSOR.value: "Professor",
+    Role.RESPONSAVEL.value: "Responsável",
+    Role.ADMIN_ESCOLA.value: "Equipe",
+}
 
 
 class School(Base):
@@ -46,7 +54,8 @@ class StudentProfile(Base):
     grade: Mapped[int] = mapped_column(Integer)  # ano escolar (6..9)
     placement_status: Mapped[str] = mapped_column(String(20), default="pendente")
     xp: Mapped[int] = mapped_column(Integer, default=0)
-    avatar: Mapped[str] = mapped_column(String(16), default="🌱")
+    # Foto de perfil: o Marco com uma skin, "<skin>-<p|f>" (app/domain/gamification.py, SKINS).
+    avatar: Mapped[str] = mapped_column(String(16), default="classico-p")
 
     user: Mapped[User] = relationship(back_populates="student_profile", foreign_keys=[user_id])
     guardian: Mapped[User] = relationship(foreign_keys=[guardian_id])

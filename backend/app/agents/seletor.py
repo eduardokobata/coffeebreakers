@@ -37,6 +37,10 @@ def _node(db: Session, node_id: str) -> dict:
             "discipline": lg.graph.discipline_of(node_id)}
 
 
+# No canal de conversa, não reenviar uma das últimas N questões respondidas se houver alternativa.
+CHANNEL_REPEAT_WINDOW = 2
+
+
 def next_activity(db: Session, student_id: str, node_id: str | None = None, multiple_choice_only: bool = False) -> dict:
     access.require_consent(db, student_id)
     profile = db.get(StudentProfile, student_id)
@@ -45,17 +49,17 @@ def next_activity(db: Session, student_id: str, node_id: str | None = None, mult
                 "message": "Antes de começar, faça o teste de nivelamento para montarmos a sua trilha."}
     limits = gamification_service.limits(db, student_id)
     if limits.cap_reached:
-        return {"kind": "pausa", "message": f"Você já estudou {limits.daily_cap_min} minutos hoje. Hora de descansar!"}
+        return {"kind": "pausa", "message": f"Você já estudou {limits.daily_cap_min} minutos hoje. Hora de descansar."}
 
     session = diagnostico.active(db, student_id)
     if session and session.status == "investigando":
         probe = diagnostico.next_probe(db, session)
-        if probe:
-            q = questions.pick(db, student_id, probe, PROBE_DIFFICULTY, primary_only=True, multiple_choice_only=multiple_choice_only)
+        q = _pick_or_none(db, student_id, probe, PROBE_DIFFICULTY, multiple_choice_only) if probe else None
+        if q:
             return {
                 "kind": "sondagem", "context": "diagnostico", "node": _node(db, probe),
                 "question": questions.question_dict(db, q), "diagnosis": diagnostico.summary(db, session),
-                "banner": f"Antes de seguir, vamos conferir uma base rapidinho: “{_node(db, probe)['title']}”.",
+                "banner": f"Antes de seguir, uma conferência rápida de uma base: “{_node(db, probe)['title']}”.",
             }
     if session and session.status == "revisao":
         _, step = diagnostico.current_step(session)
@@ -70,13 +74,14 @@ def next_activity(db: Session, student_id: str, node_id: str | None = None, mult
         else:
             difficulty = target_difficulty(m)
             explanation = None
-            banner = f"Base reforçada! Agora, de volta para “{_node(db, target)['title']}”."
-        q = questions.pick(db, student_id, step_node, difficulty, primary_only=True, multiple_choice_only=multiple_choice_only)
-        return {
-            "kind": step["kind"], "context": "revisao", "node": _node(db, step_node),
-            "question": questions.question_dict(db, q), "explanation": explanation,
-            "diagnosis": diagnostico.summary(db, session), "banner": banner,
-        }
+            banner = f"Base reforçada. Agora, de volta para “{_node(db, target)['title']}”."
+        q = _pick_or_none(db, student_id, step_node, difficulty, multiple_choice_only)
+        if q:
+            return {
+                "kind": step["kind"], "context": "revisao", "node": _node(db, step_node),
+                "question": questions.question_dict(db, q), "explanation": explanation,
+                "diagnosis": diagnostico.summary(db, session), "banner": banner,
+            }
 
     lg = graph_service.load(db)
     evs = learning.evaluations(db, student_id)
@@ -86,15 +91,60 @@ def next_activity(db: Session, student_id: str, node_id: str | None = None, mult
         if evs[node_id].state == NodeState.BLOQUEADO:
             missing = [p for p in lg.graph.prerequisites(node_id) if not is_completed(evs[p].state)]
             return {"kind": "bloqueado", "node": _node(db, node_id), "missing": [_node(db, p) for p in missing]}
+        q = _study_question(db, student_id, node_id, multiple_choice_only)
+    elif multiple_choice_only:
+        node_id, q = _channel_study_choice(db, student_id, lg, evs)
+        if node_id is None:
+            return {"kind": "fim", "message": "Você concluiu todas as habilidades liberadas até agora."}
     else:
         node_id = next_node_to_study(lg.graph, evs)
         if node_id is None:
-            return {"kind": "fim", "message": "Você concluiu tudo o que estava liberado. Incrível!"}
-    m = learning.masteries(db, student_id)[node_id]
-    target = target_difficulty(m, questions.recent_results(db, student_id, node_id))
-    q = questions.pick(db, student_id, node_id, target, multiple_choice_only=multiple_choice_only)
+            return {"kind": "fim", "message": "Você concluiu todas as habilidades liberadas até agora."}
+        q = _study_question(db, student_id, node_id, multiple_choice_only)
     return {"kind": "questao", "context": "estudo", "node": _node(db, node_id),
             "question": questions.question_dict(db, q), "state": evs[node_id].state.value}
+
+
+def _study_question(db: Session, student_id: str, node_id: str, multiple_choice_only: bool) -> Question:
+    m = learning.masteries(db, student_id)[node_id]
+    target = target_difficulty(m, questions.recent_results(db, student_id, node_id))
+    return questions.pick(db, student_id, node_id, target, multiple_choice_only=multiple_choice_only)
+
+
+def _channel_study_choice(db: Session, student_id: str, lg, evs: dict) -> tuple[str | None, Question | None]:
+    """Estudo em canal só de múltipla escolha (WhatsApp).
+
+    O banco tem poucas questões objetivas por nó: escolher só pela prioridade fazia o
+    aluno receber a mesma questão em sequência. Aqui ignoramos nós sem questão
+    compatível e, se a escolhida acabou de ser respondida, passamos ao próximo nó
+    prioritário. Sem alternativa, a repetição é aceita (melhor que travar).
+    """
+    available = questions.nodes_with_multiple_choice(db)
+    candidates = {n: ev for n, ev in evs.items() if n in available}
+    recent = questions.recent_question_ids(db, student_id, CHANNEL_REPEAT_WINDOW)
+    first: tuple[str | None, Question | None] = (None, None)
+    while (node_id := next_node_to_study(lg.graph, candidates)) is not None:
+        q = _study_question(db, student_id, node_id, True)
+        if first[0] is None:
+            first = (node_id, q)
+        if q.id not in recent:
+            return node_id, q
+        candidates = {n: ev for n, ev in candidates.items() if n != node_id}
+    return first
+
+
+def _pick_or_none(db: Session, student_id: str, node_id: str, difficulty: int, multiple_choice_only: bool):
+    """Sondagem/revisão em canal só de múltipla escolha: sem questão compatível, segue o estudo regular.
+
+    O diagnóstico continua aberto (a web o retoma); o canal só não fica preso num nó sem questão.
+    """
+    try:
+        return questions.pick(db, student_id, node_id, difficulty, primary_only=True,
+                              multiple_choice_only=multiple_choice_only)
+    except NotFound:
+        if not multiple_choice_only:
+            raise
+        return None
 
 
 def answer(db: Session, student_id: str, question_id: str, response: str, context: str) -> dict:

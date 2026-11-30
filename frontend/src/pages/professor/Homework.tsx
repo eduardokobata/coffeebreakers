@@ -21,7 +21,7 @@ export function HomeworkList() {
       </div>
       {data.map((h) => (
         <Link key={h.id} to={`/professor/tarefas/${h.id}`} className="block">
-          <Card className="hover:border-[#2a78d6]">
+          <Card className="hover:border-primary">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="font-semibold">{h.title}</div>
@@ -127,7 +127,7 @@ function ItemEditor({
               />
             </div>
           ))}
-          <button className="text-xs text-[#1c5cab]" onClick={() => set({ options: [...(item.options ?? []), ""] })}>
+          <button className="text-xs text-primary-strong" onClick={() => set({ options: [...(item.options ?? []), ""] })}>
             + alternativa
           </button>
         </div>
@@ -172,7 +172,7 @@ function ItemEditor({
         ))}
         {item.skills.length < 3 && (
           <button
-            className="text-xs text-[#1c5cab]"
+            className="text-xs text-primary-strong"
             onClick={() => set({ skills: [...item.skills, { node_id: "", weight: item.skills.length ? 1 : 2 }] })}
           >
             + habilidade
@@ -314,7 +314,7 @@ export function HomeworkView() {
   if (error || !data) return <ErrorBox message={error?.message ?? "Erro"} />;
   return (
     <div className="space-y-4">
-      <Link to="/professor/tarefas" className="text-sm text-[#1c5cab]">
+      <Link to="/professor/tarefas" className="text-sm text-primary-strong">
         ← Tarefas
       </Link>
       <Card>
@@ -343,7 +343,7 @@ export function HomeworkView() {
                 <span
                   key={s.id}
                   title={r ? `resposta: ${r.response}` : "ainda não respondeu"}
-                  className={`rounded-full border px-2 py-0.5 text-[11px] ${
+                  className={`rounded-full border px-2 py-0.5 text-[0.6875rem] ${
                     !r ? "border-slate-200 text-slate-500" : r.correct ? "border-green-200 bg-green-50 text-green-900" : "border-amber-200 bg-amber-50 text-amber-900"
                   }`}
                 >

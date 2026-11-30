@@ -115,20 +115,28 @@ def achievements(db: Session, student_id: str) -> dict:
         "level": {"level": level.level, "xp_in_level": level.xp_in_level, "xp_to_next": level.xp_to_next},
         "badges": badges,
         "avatar": profile.avatar,
-        "avatars": [
-            {"icon": icon, "unlocked": icon in gm.unlocked_avatars(set(earned_at)),
-             "requires": next((b.title for b in gm.BADGES if b.id == need), None)}
-            for icon, need in gm.AVATARS
+        "skins": [
+            {"id": sk.id, "name": sk.name, "chispas": sk.chispas, "level": gm.level_for_chispas(sk.chispas),
+             "unlocked": gm.skin_unlocked(sk, profile.xp), "missing": max(0, sk.chispas - profile.xp)}
+            for sk in gm.SKINS
         ],
     }
 
 
 def set_avatar(db: Session, student_id: str, avatar: str) -> dict:
-    have = set(db.scalars(select(StudentBadge.badge_id).where(StudentBadge.student_id == student_id)).all())
-    if avatar not in gm.unlocked_avatars(have):
-        raise ValueError("este avatar ainda não foi desbloqueado")
-    db.get(StudentProfile, student_id).avatar = avatar
-    log(db, student_id, "avatar", "trocou", {"avatar": avatar})
+    """A foto de perfil só pode ser o Marco com uma skin já liberada por Chispas."""
+    parsed = gm.parse_avatar(avatar.strip())
+    if parsed is None:
+        raise ValueError("a foto de perfil só pode ser o Marco com uma das skins; não é possível enviar fotos")
+    skin, _ = parsed
+    profile = db.get(StudentProfile, student_id)
+    if not gm.skin_unlocked(skin, profile.xp):
+        raise ValueError(
+            f"{skin.name} ainda está bloqueada: faltam {skin.chispas - profile.xp} Chispas. "
+            "A única forma de ganhar mais skins é fazendo as tarefas e ganhando mais Chispas"
+        )
+    profile.avatar = avatar.strip()
+    log(db, student_id, "avatar", "trocou", {"avatar": profile.avatar})
     db.commit()
     return achievements(db, student_id)
 

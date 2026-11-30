@@ -1,39 +1,43 @@
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 
+import { useTheme } from "../theme";
 import type { ChapterRank } from "../types";
 import { MasteryBar } from "./ui";
 
-const SERIES = "#2a78d6"; // slot 1 da paleta categórica (série única)
-const GRID = "#e2e2df";
-const TEXT_SECONDARY = "#52514e";
+/* Cores do radar por tema (o SVG do Recharts não lê variáveis CSS em atributos). */
+const CHART = {
+  light: { series: "#2563EB", grid: "#E2E8F0", text: "#475569", dotRing: "#FFFFFF" },
+  dark: { series: "#86AEFF", grid: "#34405C", text: "#A8B3C9", dotRing: "#192030" },
+};
 
 /** Radar de uma série só (o domínio do aluno por capítulo). O título nomeia a série; sem legenda. */
 export function ChapterRadar({ title, chapters }: { title: string; chapters: ChapterRank[] }) {
+  const c = CHART[useTheme().theme];
   const data = chapters.map((c) => ({ chapter: shortTitle(c.title), full: c.title, value: Math.round(c.mastery * 100) }));
   return (
     <figure className="space-y-1">
-      <figcaption className="text-sm font-semibold text-slate-800">{title}</figcaption>
+      <figcaption className="sr-only">{title}</figcaption>
       <div className="h-56 w-full">
         <ResponsiveContainer>
           <RadarChart data={data} outerRadius="70%" margin={{ top: 8, right: 36, bottom: 8, left: 36 }}>
-            <PolarGrid stroke={GRID} />
-            <PolarAngleAxis dataKey="chapter" tick={{ fill: TEXT_SECONDARY, fontSize: 11 }} />
+            <PolarGrid stroke={c.grid} />
+            <PolarAngleAxis dataKey="chapter" tick={{ fill: c.text, fontSize: 11 }} />
             <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} tickCount={5} />
             <Radar
               dataKey="value"
-              stroke={SERIES}
+              stroke={c.series}
               strokeWidth={2}
-              fill={SERIES}
-              fillOpacity={0.15}
-              dot={{ r: 4, fill: SERIES, stroke: "#fff", strokeWidth: 2 }}
-              activeDot={{ r: 6, fill: SERIES, stroke: "#fff", strokeWidth: 2 }}
+              fill={c.series}
+              fillOpacity={0.18}
+              dot={{ r: 4, fill: c.series, stroke: c.dotRing, strokeWidth: 2 }}
+              activeDot={{ r: 6, fill: c.series, stroke: c.dotRing, strokeWidth: 2 }}
               isAnimationActive={false}
             />
             <Tooltip
               cursor={false}
               content={({ active, payload }) =>
                 active && payload?.length ? (
-                  <div className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs shadow">
+                  <div className="rounded-lg border border-slate-200 bg-surface px-2 py-1 text-xs shadow">
                     <div className="font-semibold text-slate-900">{payload[0].payload.full}</div>
                     <div className="text-slate-600">Domínio: {payload[0].value}%</div>
                   </div>
@@ -64,9 +68,10 @@ export function RpgBars({ chapters }: { chapters: ChapterRank[] }) {
       {chapters.map((c) => (
         <li key={c.id}>
           <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-            <span className="font-medium text-slate-800">{c.title}</span>
-            <span className="shrink-0 text-xs text-slate-600">
-              Nv {c.rank.level} · {c.rank.title} · <span className="tabular-nums">{Math.round(c.mastery * 100)}%</span>
+            <span className="font-medium text-ink">{c.title}</span>
+            <span className="shrink-0 text-xs text-ink-muted">
+              Nv {c.rank.level} · {c.rank.title} ·{" "}
+              <span className="font-semibold tabular-nums text-ink">{Math.round(c.mastery * 100)}%</span>
             </span>
           </div>
           <MasteryBar value={c.mastery} />

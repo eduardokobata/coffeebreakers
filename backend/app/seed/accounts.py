@@ -29,6 +29,7 @@ class FamilyStudentDef:
     note: str
     ability: tuple[float, float] = (0.6, 0.6)  # (matemática, português) para a simulação
     weak_nodes: tuple[str, ...] = ()
+    highlight: str = ""  # cenário de demonstração em destaque (vira etiqueta na tela de login)
 
 
 @dataclass(frozen=True)
@@ -41,11 +42,9 @@ class GuardianDef:
 
 STAFF = [
     StaffDef("admin-carla", "admin@escola.demo", "Carla Mendes", "admin_escola",
-             note="Administradora da escola: monta as turmas (sem códigos de entrada)."),
+             note="Turmas, alunos e professores da escola."),
     StaffDef("prof-ana", "prof.ana@escola.demo", "Ana Ribeiro", "professor",
-             note="Professora de Matemática e Português das turmas 6º A e 7º B."),
-    StaffDef("revisor-paulo", "revisor@equipe.demo", "Paulo Nogueira", "revisor", school=False,
-             note="Educador da equipe: revisa conteúdo gerado e propostas de vínculos."),
+             note="Matemática e Português no 6º A e no 7º B."),
 ]
 
 CLASSES = [
@@ -59,12 +58,12 @@ FAMILIES = [
         (
             FamilyStudentDef(
                 "aluno-lucas", "lucas@aluno.demo", "Lucas Souza", 7, True, True, "turma-7b",
-                "7º ano, com consentimento e histórico: errou equações por causa de frações e tem uma revisão aberta.",
-                ability=(0.62, 0.74), weak_nodes=("EF06MA07", "EF06MA10"),
+                "Tem dificuldade em equações por causa de frações e está revisando a base.",
+                ability=(0.62, 0.74), weak_nodes=("EF06MA07", "EF06MA10"), highlight="Revisão aberta",
             ),
             FamilyStudentDef(
                 "aluno-bia", "bia@aluno.demo", "Beatriz Souza", 6, True, False, None,
-                "6º ano, com consentimento, conta nova: começa pelo teste de nivelamento.",
+                "Primeiro acesso: começa pelo teste de nivelamento.",
             ),
         ),
     ),
@@ -73,7 +72,7 @@ FAMILIES = [
         (
             FamilyStudentDef(
                 "aluno-pedro", "pedro@aluno.demo", "Pedro Lima", 6, False, False, None,
-                "6º ano SEM consentimento: não estuda nem pode entrar em turma até o responsável consentir.",
+                "Só pode estudar depois que o responsável autorizar.",
             ),
         ),
     ),
@@ -82,8 +81,8 @@ FAMILIES = [
         (
             FamilyStudentDef(
                 "aluno-rafa", "rafa@aluno.demo", "Rafael Campos", 9, True, True, None,
-                "9º ano, estuda sozinho (sem escola), com histórico.",
-                ability=(0.78, 0.55), weak_nodes=("EF07LP06",),
+                "Estuda por conta própria, com três semanas de histórico.",
+                ability=(0.78, 0.55), weak_nodes=("EF07LP06",), highlight="Estuda sem escola",
             ),
         ),
     ),

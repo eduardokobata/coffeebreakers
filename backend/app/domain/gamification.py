@@ -1,6 +1,7 @@
-"""Gamificação (candidatos do design: XP, níveis, barra de habilidades estilo RPG).
+"""Gamificação: Chispas, níveis, conquistas, skins do Marco e barra de habilidades estilo RPG.
 
-O XP recompensa esforço e acerto, mas não entra no domínio: o domínio vem só do BKT.
+As Chispas (no código, ``xp``) recompensam esforço e acerto, mas não entram no domínio: o
+domínio vem só do BKT. Elas sobem o nível do aluno e liberam as skins da foto de perfil.
 """
 
 from dataclasses import dataclass
@@ -94,11 +95,55 @@ BADGES: tuple[Badge, ...] = (
     Badge("nivel_3", "Nível 3", "Chegou ao nível 3.", "🚀", "level", 3),
 )
 
-# Avatares (desbloqueios cosméticos): cada um exige uma conquista; o primeiro é livre.
-AVATARS: tuple[tuple[str, str | None], ...] = (
-    ("🌱", None), ("🦉", "detetive"), ("🐢", "jogador"), ("🦊", "sequencia_3"),
-    ("🐬", "cinco_nos"), ("🦁", "nivel_3"), ("🐉", "dez_nos"),
+# --- skins do Marco (foto de perfil) ----------------------------------------------
+# A foto de perfil do aluno é sempre o Marco com uma skin, na versão padrão ("p") ou
+# feminina ("f"). A única forma de liberar skins é juntar Chispas (estudar, fazer
+# tarefas, jogar): o limiar é o total de Chispas acumulado.
+
+
+@dataclass(frozen=True)
+class Skin:
+    id: str
+    name: str
+    chispas: int  # total de Chispas que libera a skin
+
+
+SKINS: tuple[Skin, ...] = (
+    Skin("classico", "Marco Clássico", 0),
+    Skin("explorador", "Marco Explorador", 150),
+    Skin("cientista", "Marco Cientista", 400),
+    Skin("astronauta", "Marco Astronauta", 750),
+    Skin("karateca", "Marco Karateca", 1250),
+    Skin("gamer", "Marco Gamer", 1750),
+    Skin("detetive", "Marco Detetive", 2500),
+    Skin("musico", "Marco Músico", 3250),
 )
+VARIANTS = {"p": "versão padrão", "f": "versão feminina"}
+DEFAULT_AVATAR = "classico-p"
+
+
+def parse_avatar(value: str) -> tuple[Skin, str] | None:
+    """'astronauta-f' -> (Skin astronauta, 'f'). Qualquer outra coisa (emoji, URL, arquivo) -> None."""
+    skin_id, _, variant = value.partition("-")
+    skin = next((s for s in SKINS if s.id == skin_id), None)
+    return (skin, variant) if skin and variant in VARIANTS else None
+
+
+def skin_unlocked(skin: Skin, chispas: int) -> bool:
+    return chispas >= skin.chispas
+
+
+def demo_avatar(student_id: str, chispas: int) -> str:
+    """Skin escolhida por um aluno sintético do seed: sempre uma já liberada pelas Chispas dele,
+    fixa por aluno (mesmo id, mesma foto), para a turma não ficar toda igual."""
+    unlocked = [s for s in SKINS if skin_unlocked(s, chispas)]
+    unlocked = unlocked[1:] or unlocked  # quem já liberou outras skins costuma trocar a clássica
+    seed = sum(ord(c) * (i + 1) for i, c in enumerate(student_id))
+    return f"{unlocked[seed % len(unlocked)].id}-{'pf'[seed // 7 % 2]}"
+
+
+def level_for_chispas(chispas: int) -> int:
+    return player_level(chispas).level
 
 
 def badge_progress(stats: Stats) -> list[dict]:
@@ -112,10 +157,6 @@ def badge_progress(stats: Stats) -> list[dict]:
 
 def earned_badges(stats: Stats) -> set[str]:
     return {b["id"] for b in badge_progress(stats) if b["earned"]}
-
-
-def unlocked_avatars(badges: set[str]) -> list[str]:
-    return [icon for icon, need in AVATARS if need is None or need in badges]
 
 
 # --- limites de uso (ganchos; desligados na PoC) -----------------------------------

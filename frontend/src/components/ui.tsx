@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import type { NodeState } from "../types";
 
 /* Cores de status: sempre acompanhadas de ícone + rótulo (nunca só cor). */
 const STATE: Record<NodeState, { label: string; icon: string; dot: string; chip: string }> = {
   bloqueado: { label: "Bloqueado", icon: "🔒", dot: "#9ca3af", chip: "bg-slate-100 text-slate-700 border-slate-200" },
-  em_andamento: { label: "Em andamento", icon: "▶", dot: "#2a78d6", chip: "bg-blue-50 text-blue-900 border-blue-200" },
+  em_andamento: { label: "Em andamento", icon: "▶", dot: "#2563EB", chip: "bg-blue-50 text-blue-900 border-blue-200" },
   concluido: { label: "Concluído", icon: "✓", dot: "#0ca30c", chip: "bg-green-50 text-green-900 border-green-200" },
   concluido_enfraquecendo: {
     label: "Concluído · revisar",
@@ -25,12 +25,31 @@ export function StateChip({ state, small }: { state: NodeState; small?: boolean 
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full border font-medium ${s.chip} ${
-        small ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"
+        small ? "px-2 py-0.5 text-[0.6875rem]" : "px-2.5 py-1 text-xs"
       }`}
     >
       <span aria-hidden>{s.icon}</span>
       {s.label}
     </span>
+  );
+}
+
+/**
+ * Preenchimento de barra que avança ao aparecer (de 0 até o valor) e a cada mudança.
+ * Anda por transform (scaleX), nunca por largura; parado sob "menos movimento".
+ */
+export function BarFill({ value, className = "bg-primary" }: { value: number; className?: string }) {
+  const target = Math.max(0, Math.min(1, value));
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    // Um passo depois de montar, para o navegador pintar o zero e animar até o valor.
+    const id = window.setTimeout(() => setShown(target), 30);
+    return () => window.clearTimeout(id);
+  }, [target]);
+  return (
+    <div className="h-full overflow-hidden rounded-full">
+      <div className={`m-bar h-full w-full rounded-full ${className}`} style={{ transform: `scaleX(${shown})` }} />
+    </div>
   );
 }
 
@@ -47,7 +66,7 @@ export function MasteryBar({ value, thresholds = true, height = 8 }: { value: nu
       aria-valuenow={Math.round(width)}
       aria-label="domínio"
     >
-      <div className="h-full rounded-full bg-[#2a78d6] transition-all duration-500" style={{ width: `${width}%` }} />
+      <BarFill value={width / 100} />
       {thresholds &&
         [50, 80].map((t) => (
           <span
@@ -61,27 +80,52 @@ export function MasteryBar({ value, thresholds = true, height = 8 }: { value: nu
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>{children}</section>;
+const CARD_TONE = {
+  plain: "border-line/70 bg-surface",
+  // Camadas com identidade: cobalto para estudo e acompanhamento, laranja para ação e progresso.
+  cobalt: "border-primary/20 bg-primary-soft/70 dark:bg-primary-soft/60",
+  warm: "border-accent/25 bg-accent-soft/80 dark:bg-accent-soft/60",
+} as const;
+
+export function Card({
+  children,
+  className = "",
+  tone = "plain",
+}: {
+  children: ReactNode;
+  className?: string;
+  tone?: keyof typeof CARD_TONE;
+}) {
+  return (
+    <section data-card className={`rounded-2xl border p-4 shadow-card ${CARD_TONE[tone]} ${className}`}>
+      {children}
+    </section>
+  );
 }
 
 export function Spinner({ label = "Carregando…" }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 py-6 text-slate-500" role="status">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-[#2a78d6]" />
+    <div className="flex items-center gap-2 py-6 text-ink-muted" role="status">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-primary" />
       {label}
     </div>
   );
 }
 
 export function ErrorBox({ message }: { message: string }) {
-  return <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{message}</div>;
+  return (
+    <div role="alert" className="flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+      <span aria-hidden className="font-bold">!</span>
+      <span>{message}</span>
+    </div>
+  );
 }
 
 export function Button({
   children,
   onClick,
   disabled,
+  loading,
   variant = "primary",
   type = "button",
   className = "",
@@ -89,27 +133,235 @@ export function Button({
   children: ReactNode;
   onClick?: () => void;
   disabled?: boolean;
-  variant?: "primary" | "secondary" | "ghost";
+  /** Mostra um indicador e bloqueia novos cliques (ex.: requisição em andamento). */
+  loading?: boolean;
+  variant?: "primary" | "secondary" | "ghost" | "accent";
   type?: "button" | "submit";
   className?: string;
 }) {
   const styles = {
-    primary: "bg-[#2a78d6] text-white hover:bg-[#256abf] disabled:bg-slate-300",
-    secondary: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:text-slate-400",
-    ghost: "text-slate-600 hover:bg-slate-100 disabled:text-slate-300",
+    primary:
+      "bg-primary text-white shadow-sm hover:bg-primary-hover active:bg-primary-strong disabled:bg-primary/40 disabled:shadow-none",
+    // Laranja com texto escuro: o branco sobre #F97316 não passa no contraste AA.
+    accent:
+      "bg-accent text-accent-on shadow-sm hover:brightness-95 active:brightness-90 disabled:bg-accent/40 disabled:shadow-none",
+    secondary:
+      "border border-line bg-surface text-ink hover:border-slate-300 hover:bg-raised disabled:text-slate-400",
+    ghost: "text-ink-muted hover:bg-raised hover:text-ink disabled:text-slate-300",
   }[variant];
   return (
     <button
       type={type}
       onClick={onClick}
-      disabled={disabled}
-      className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${styles} ${className}`}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={`m-btn inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed ${styles} ${className}`}
     >
+      {loading && (
+        <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+      )}
       {children}
     </button>
   );
 }
 
+const BADGE_TONE = {
+  neutral: "border-line bg-raised text-ink-muted",
+  primary: "border-primary/20 bg-primary-soft text-primary-strong",
+  accent: "border-accent/30 bg-accent-soft text-accent-ink",
+} as const;
+
+export type BadgeTone = keyof typeof BADGE_TONE;
+
+/** Etiqueta curta e escaneável (perfil, ano, status). A cor sempre acompanha um texto. */
+export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: BadgeTone }) {
+  return (
+    <span
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium leading-5 tabular-nums ${BADGE_TONE[tone] ?? BADGE_TONE.neutral}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Campo de formulário com rótulo visível, dica e erro ligados por aria-describedby. */
+export function TextField({
+  id,
+  label,
+  type = "text",
+  value,
+  onChange,
+  onBlur,
+  error,
+  hint,
+  autoComplete,
+  inputMode,
+  placeholder,
+  trailing,
+  autoFocus,
+}: {
+  id: string;
+  label: string;
+  type?: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  error?: string | null;
+  hint?: string;
+  autoComplete?: string;
+  inputMode?: "email" | "text";
+  placeholder?: string;
+  trailing?: ReactNode;
+  autoFocus?: boolean;
+}) {
+  const describedBy = error ? `${id}-erro` : hint ? `${id}-dica` : undefined;
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={onBlur}
+          autoComplete={autoComplete}
+          inputMode={inputMode}
+          placeholder={placeholder}
+          autoFocus={autoFocus}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={`block w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[0.9375rem] text-ink shadow-sm transition placeholder:text-slate-400 focus:outline-none focus:ring-4 ${
+            trailing ? "pr-20" : ""
+          } ${
+            error
+              ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+              : "border-line hover:border-slate-300 focus:border-primary focus:ring-primary/15"
+          }`}
+        />
+        {trailing && <div className="absolute inset-y-0 right-1.5 flex items-center">{trailing}</div>}
+      </div>
+      {error ? (
+        <p id={`${id}-erro`} className="mt-1.5 text-sm text-red-700">
+          {error}
+        </p>
+      ) : (
+        hint && (
+          <p id={`${id}-dica`} className="mt-1.5 text-xs text-ink-muted">
+            {hint}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
 export function CodeBadge({ code }: { code: string }) {
-  return <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">{code}</span>;
+  return <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.6875rem] text-slate-600">{code}</span>;
+}
+
+/** Abas segmentadas (role=tablist). Os painéis ficam a cargo de quem usa. */
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+  label,
+}: {
+  tabs: readonly { id: T; label: string; count?: number }[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto rounded-xl bg-raised p-1">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={value === t.id}
+          onClick={() => onChange(t.id)}
+          className={`relative flex min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-150 ${
+            value === t.id
+              ? "m-indicator bg-surface text-ink shadow-card after:absolute after:inset-x-4 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-accent"
+              : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          {t.label}
+          {t.count !== undefined && (
+            <span className="rounded-full bg-raised px-1.5 text-[0.6875rem] font-semibold tabular-nums text-ink-muted">{t.count}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Título de página das áreas logadas, com uma linha de contexto opcional e ação à direita. */
+export function PageHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold text-ink">{title}</h1>
+        {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Lista suspensa com rótulo visível, no mesmo estilo do TextField. */
+export function SelectField({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+  error,
+  hint,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  error?: string | null;
+  hint?: string;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-erro` : hint ? `${id}-dica` : undefined}
+        className={`block w-full rounded-xl border bg-surface px-3 py-2.5 text-[0.9375rem] text-ink shadow-sm transition focus:outline-none focus:ring-4 ${
+          error ? "border-red-400 focus:ring-red-100" : "border-line hover:border-slate-300 focus:border-primary focus:ring-primary/15"
+        }`}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {error ? (
+        <p id={`${id}-erro`} className="mt-1.5 text-sm text-red-700">
+          {error}
+        </p>
+      ) : (
+        hint && (
+          <p id={`${id}-dica`} className="mt-1.5 text-xs text-ink-muted">
+            {hint}
+          </p>
+        )
+      )}
+    </div>
+  );
 }

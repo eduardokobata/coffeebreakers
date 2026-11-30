@@ -45,11 +45,11 @@ export function LimitsWatcher() {
   if (!limits.break_due || recentlyDismissed) return null;
   return (
     <div className="fixed inset-0 z-20 flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal>
-      <div className="max-w-sm rounded-2xl bg-white p-5 text-center shadow-xl">
+      <div className="max-w-sm rounded-2xl bg-surface p-5 text-center shadow-xl">
         <div className="text-4xl" aria-hidden>
           🧃
         </div>
-        <h2 className="mt-2 text-lg font-bold">Hora de uma pausa!</h2>
+        <h2 className="mt-2 text-lg font-bold">Hora de uma pausa</h2>
         <p className="mt-1 text-sm text-slate-600">
           Você está estudando há um tempinho. Levante, beba água e descanse os olhos uns minutos.
         </p>

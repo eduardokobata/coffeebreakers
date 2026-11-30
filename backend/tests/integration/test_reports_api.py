@@ -54,7 +54,7 @@ def test_report_access_follows_roles_and_consent(full):
     client, login = full
     assert client.get("/api/relatorios/aluno-lucas", headers=login("rita@familia.demo")).status_code == 403
     assert client.get("/api/relatorios/aluno-rafa", headers=login("prof.ana@escola.demo")).status_code == 403
-    assert client.get("/api/relatorios/aluno-lucas", headers=login("revisor@equipe.demo")).status_code == 403
+    assert client.get("/api/relatorios/aluno-lucas", headers=login("bia@aluno.demo")).status_code == 403
     assert client.get("/api/relatorios/aluno-pedro", headers=login("joao@familia.demo")).status_code == 403  # sem consentimento
 
 
@@ -131,5 +131,5 @@ def test_pdf_exports_are_audited(full):
 
 def test_batch_endpoint_for_team(full):
     client, login = full
-    assert client.post("/api/relatorios/lote", headers=login("revisor@equipe.demo")).json()["reports"] == 57
-    assert client.post("/api/relatorios/lote", headers=login("prof.ana@escola.demo")).status_code == 403
+    assert client.post("/api/relatorios/lote", headers=login("prof.ana@escola.demo")).json()["reports"] == 57
+    assert client.post("/api/relatorios/lote", headers=login("maria@familia.demo")).status_code == 403

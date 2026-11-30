@@ -8,7 +8,7 @@ const TRUST_STYLE: Record<string, string> = {
   aprovado: "border-green-200 bg-green-50 text-green-900",
   gerado_validado: "border-sky-200 bg-sky-50 text-sky-900",
   gerado_nao_validado: "border-amber-200 bg-amber-50 text-amber-900",
-  professor: "border-violet-200 bg-violet-50 text-violet-900",
+  professor: "border-sky-200 bg-sky-50 text-sky-900",
 };
 const TRUST_ICON: Record<string, string> = {
   aprovado: "✓",
@@ -21,7 +21,7 @@ const TRUST_ICON: Record<string, string> = {
 export function TrustLabel({ item }: { item: Pick<ContentItem, "trust" | "label"> }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.6875rem] font-medium ${
         TRUST_STYLE[item.trust] ?? "border-slate-200 bg-slate-50 text-slate-700"
       }`}
     >
@@ -74,7 +74,7 @@ export function FlagButton({ contentItemId, questionId }: { contentItemId?: stri
     });
     setState("sent");
   };
-  if (state === "sent") return <span className="text-xs text-slate-500">Obrigado! Um educador vai revisar.</span>;
+  if (state === "sent") return <span className="text-xs text-slate-500">Recebido. Um professor vai revisar.</span>;
   if (state === "open")
     return (
       <div className="mt-2 flex w-full flex-col gap-2 rounded-xl bg-slate-50 p-2">
@@ -143,7 +143,7 @@ export function ExplanationCard({ nodeId, initial }: { nodeId: string; initial: 
             aria-selected={active === v}
             onClick={() => choose(v)}
             className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${
-              active === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"
+              active === v ? "bg-surface text-slate-900 shadow-sm" : "text-slate-600"
             }`}
           >
             {label}

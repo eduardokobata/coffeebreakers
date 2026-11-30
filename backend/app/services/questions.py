@@ -35,6 +35,15 @@ def times_seen(db: Session, student_id: str) -> Counter:
     return Counter(rows)
 
 
+def recent_question_ids(db: Session, student_id: str, limit: int) -> set[str]:
+    return set(db.scalars(
+        select(AnswerEvent.question_id)
+        .where(AnswerEvent.student_id == student_id, AnswerEvent.question_id.is_not(None))
+        .order_by(AnswerEvent.answered_at.desc())
+        .limit(limit)
+    ).all())
+
+
 def recent_results(db: Session, student_id: str, node_id: str, limit: int = 3) -> list[bool]:
     rows = db.execute(
         select(AnswerEvent.nodes, AnswerEvent.correct)
@@ -44,6 +53,14 @@ def recent_results(db: Session, student_id: str, node_id: str, limit: int = 3) -
     ).all()
     hits = [correct for nodes, correct in rows if any(n == node_id for n, _ in nodes)]
     return list(reversed(hits[:limit]))
+
+
+def nodes_with_multiple_choice(db: Session) -> set[str]:
+    """Nós com ao menos uma questão aprovada de múltipla escolha (o que canais como o WhatsApp aceitam)."""
+    rows = db.scalars(
+        select(Question).join(QuestionSkill).where(Question.status == "aprovado", Question.kind == "multipla_escolha")
+    ).unique().all()
+    return {s.node_id for q in rows if q.options for s in q.skills}
 
 
 def pick(db: Session, student_id: str, node_id: str, target: int, exclude: set[str] = frozenset(),

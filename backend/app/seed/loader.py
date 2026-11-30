@@ -74,7 +74,7 @@ def load_graph_and_content(db: Session) -> None:
             db.add(ContentItem(node_id=x.node_id, kind="explicacao", variant=x.variant, body=x.body,
                                trust=x.trust, generated_by=x.generated_by,
                                validated_at=utcnow() if x.trust == "gerado_validado" else None,
-                               validated_by="revisor-paulo" if x.trust == "gerado_validado" else None))
+                               validated_by="prof-ana" if x.trust == "gerado_validado" else None))
         for qd in seed.questions:
             question = Question(
                 id=qd.id, stem=qd.stem, kind="multipla_escolha" if qd.options else "numerica",

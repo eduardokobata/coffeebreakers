@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import diagnostico
+from app.domain.gamification import demo_avatar
 from app.domain.placement import Placement, PlacementConfig
 from app.domain.selector import QuestionCandidate, choose_question, next_node_to_study, target_difficulty
 from app.models import AnswerEvent, PlacementSession, Question, StudentProfile
@@ -150,6 +151,7 @@ class StudentSim:
         if open_review_target:
             self.recent_struggle(as_of - timedelta(days=last_active_days_ago), open_review_target)
         self.profile.xp += self.xp
+        self.profile.avatar = demo_avatar(self.sid, self.profile.xp)
         gamification_service.award(self.db, self.sid, as_of - timedelta(days=last_active_days_ago))
         self.db.flush()
 

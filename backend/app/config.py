@@ -19,8 +19,12 @@ class Settings(BaseSettings):
     gemini_fallback_models: str = "gemini-3.5-flash,gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 40.0
 
-    # Geração de rascunhos de questões (revisor): máximo por pedido
+    # Geração de rascunhos de questões (professor): máximo por pedido
     question_gen_max: int = 5
+
+    # Acesso rápido às contas de teste do seed (tela de login), sem digitar senha.
+    # Ambiente de desenvolvimento e testes apenas: QUICK_LOGIN_ENABLED=false em produção.
+    quick_login_enabled: bool = True
 
     placement_total: int = 32
     placement_quick_total: int = 10

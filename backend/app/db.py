@@ -77,6 +77,33 @@ def migrate_schema() -> None:
                 text("INSERT INTO schema_migrations (version) VALUES (:version)"),
                 {"version": "20261129_01_whatsapp_metadata"},
             )
+        if "20261129_03_revisor_para_professor" not in applied:
+            # O revisor deixou de existir: as atribuições (revisão de conteúdo, métricas) são do professor.
+            if "users" in inspect(connection).get_table_names():
+                connection.execute(text("UPDATE users SET role = 'professor' WHERE role = 'revisor'"))
+            connection.execute(
+                text("INSERT INTO schema_migrations (version) VALUES (:version)"),
+                {"version": "20261129_03_revisor_para_professor"},
+            )
+        if "20261130_02_turmas_sem_limite_de_20" not in applied:
+            # O limite de 20 alunos por turma saiu; turmas antigas passam ao teto técnico de 150.
+            if "classes" in inspect(connection).get_table_names():
+                connection.execute(text("UPDATE classes SET max_size = 150 WHERE max_size < 150"))
+            connection.execute(
+                text("INSERT INTO schema_migrations (version) VALUES (:version)"),
+                {"version": "20261130_02_turmas_sem_limite_de_20"},
+            )
+        if "20261130_01_skins_do_marco" not in applied:
+            # Avatares antigos (emojis) viram o Marco Clássico; a foto passa a ser sempre uma skin.
+            if "student_profiles" in inspect(connection).get_table_names():
+                connection.execute(text(
+                    "UPDATE student_profiles SET avatar = 'classico-p' "
+                    "WHERE avatar IS NULL OR (avatar NOT LIKE '%-p' AND avatar NOT LIKE '%-f')"
+                ))
+            connection.execute(
+                text("INSERT INTO schema_migrations (version) VALUES (:version)"),
+                {"version": "20261130_01_skins_do_marco"},
+            )
         if "20261129_02_whatsapp_game_state" not in applied:
             _add_column_if_missing(connection, "whatsapp_conversations", "minigame_session_id", "VARCHAR(32)")
             _add_column_if_missing(connection, "whatsapp_conversations", "game_state", "JSON")

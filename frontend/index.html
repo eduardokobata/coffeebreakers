@@ -3,10 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Trilha BNCC</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🌱%3C/text%3E%3C/svg%3E" />
+    <title>Marco</title>
+    <meta name="description" content="Marco: Matemática e Língua Portuguesa para o Ensino Fundamental, com estudo pelo WhatsApp e acompanhamento da família e da escola." />
+    <meta name="theme-color" content="#F8FAFC" />
+    <script>
+      /* Aplica tema e acessibilidade antes de pintar: escolha salva, senão a preferência do sistema. */
+      (function () {
+        var theme;
+        try { theme = localStorage.getItem("marco-tema"); } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        var root = document.documentElement;
+        root.dataset.theme = theme;
+        try {
+          var a = JSON.parse(localStorage.getItem("marco-acessibilidade") || "{}");
+          if (a.fontScale === "grande" || a.fontScale === "maior") root.setAttribute("data-font", a.fontScale);
+          if (a.readingSpacing === true) root.setAttribute("data-spacing", "amplo");
+          if (a.highContrast === true) root.setAttribute("data-contrast", "alto");
+          if (a.reduceMotion === true) root.setAttribute("data-motion", "reduzido");
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/images/logo2.png" />
   </head>
-  <body class="bg-slate-50 text-slate-900">
+  <body class="bg-canvas text-ink">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

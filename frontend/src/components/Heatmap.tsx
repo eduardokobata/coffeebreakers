@@ -1,19 +1,29 @@
 import { Link } from "react-router-dom";
 
+import { useTheme } from "../theme";
 import type { ClassDashboard } from "../types";
+import { StudentAvatar } from "./Marco";
 
-/** Escala sequencial de um matiz (azul, claro -> escuro) em 5 faixas de domínio. */
-const STEPS = [
-  { max: 0.2, bg: "#cde2fb", fg: "#0b0b0b", label: "0–19%" },
-  { max: 0.4, bg: "#9ec5f4", fg: "#0b0b0b", label: "20–39%" },
-  { max: 0.6, bg: "#6da7ec", fg: "#0b0b0b", label: "40–59%" },
-  { max: 0.8, bg: "#3987e5", fg: "#ffffff", label: "60–79%" },
-  { max: 1.01, bg: "#1c5cab", fg: "#ffffff", label: "80–100%" },
-];
-
-function step(v: number) {
-  return STEPS.find((s) => v < s.max) ?? STEPS[STEPS.length - 1];
-}
+/* Escala sequencial de um matiz em 5 faixas de domínio. No claro, de azul-claro a cobalto
+   escuro; no escuro, de azul-noite a cobalto luminoso (mais domínio = mais luz). */
+const LABELS = ["0–19%", "20–39%", "40–59%", "60–79%", "80–100%"];
+const MAX = [0.2, 0.4, 0.6, 0.8, 1.01];
+const STEPS = {
+  light: [
+    { bg: "#cde2fb", fg: "#0b0b0b" },
+    { bg: "#9ec5f4", fg: "#0b0b0b" },
+    { bg: "#6da7ec", fg: "#0b0b0b" },
+    { bg: "#3987e5", fg: "#ffffff" },
+    { bg: "#1c5cab", fg: "#ffffff" },
+  ],
+  dark: [
+    { bg: "#1d2840", fg: "#c7d2e6" },
+    { bg: "#22376a", fg: "#dbe4f5" },
+    { bg: "#2a4f9e", fg: "#ffffff" },
+    { bg: "#3470d6", fg: "#ffffff" },
+    { bg: "#6c9dff", fg: "#0b1224" },
+  ],
+};
 
 const SHORT: Record<string, string> = {
   Números: "Núm.",
@@ -29,17 +39,19 @@ const SHORT: Record<string, string> = {
 
 /** Mapa de domínio: alunos x capítulos, com a média da turma. */
 export function MasteryHeatmap({ data, studentLink }: { data: ClassDashboard; studentLink: (id: string) => string }) {
+  const steps = STEPS[useTheme().theme];
+  const step = (v: number) => steps[MAX.findIndex((m) => v < m)] ?? steps[steps.length - 1];
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto rounded-xl border border-slate-200">
-        <table className="min-w-full border-separate border-spacing-[2px] bg-white text-xs">
+      <div className="overflow-x-auto">
+        <table className="min-w-full border-separate border-spacing-[2px] bg-surface text-xs">
           <thead>
             <tr>
-              <th className="sticky left-0 z-[1] bg-white px-2 py-1 text-left font-semibold text-slate-700">Aluno</th>
+              <th className="sticky left-0 z-[1] bg-surface px-2 py-1 text-left font-semibold text-ink-muted">Aluno</th>
               {data.chapters.map((c) => (
-                <th key={c.id} className="px-1 py-1 text-center font-medium text-slate-600" title={c.title}>
+                <th key={c.id} className="px-1 py-1 text-center font-medium text-ink-muted" title={c.title}>
                   {SHORT[c.title] ?? c.title}
-                  <div className="text-[10px] font-normal text-slate-400">{c.discipline === "matematica" ? "MA" : "LP"}</div>
+                  <div className="text-[0.625rem] font-normal text-slate-400">{c.discipline === "matematica" ? "MA" : "LP"}</div>
                 </th>
               ))}
             </tr>
@@ -47,11 +59,16 @@ export function MasteryHeatmap({ data, studentLink }: { data: ClassDashboard; st
           <tbody>
             {data.students.map((s) => (
               <tr key={s.id}>
-                <td className="sticky left-0 z-[1] whitespace-nowrap bg-white px-2 py-1">
-                  <Link to={studentLink(s.id)} className="font-medium text-[#1c5cab] hover:underline">
+                <td className="sticky left-0 z-[1] whitespace-nowrap bg-surface px-2 py-1">
+                  <Link to={studentLink(s.id)} className="flex items-center gap-2 font-medium text-ink hover:text-primary-ink">
+                    <StudentAvatar value={s.avatar} size={24} />
                     {s.name.split(" ")[0]} {s.name.split(" ").slice(-1)[0][0]}.
+                    {s.open_review && (
+                      <span className="h-2 w-2 rounded-full bg-accent" title="Revisão de base em andamento">
+                        <span className="sr-only">(revisão em andamento)</span>
+                      </span>
+                    )}
                   </Link>
-                  {s.open_review && <span title="revisão em andamento"> 🔎</span>}
                 </td>
                 {data.chapters.map((c) => {
                   const v = s.chapters[c.id] ?? 0;
@@ -70,9 +87,9 @@ export function MasteryHeatmap({ data, studentLink }: { data: ClassDashboard; st
               </tr>
             ))}
             <tr>
-              <td className="sticky left-0 z-[1] bg-white px-2 py-1 font-semibold text-slate-700">Média</td>
+              <td className="sticky left-0 z-[1] bg-surface px-2 py-1 font-semibold text-ink-muted">Média da turma</td>
               {data.chapters.map((c) => (
-                <td key={c.id} className="h-8 rounded border-t-2 border-slate-300 text-center font-semibold tabular-nums text-slate-800">
+                <td key={c.id} className="h-8 rounded border-t-2 border-line text-center font-semibold tabular-nums text-ink">
                   {Math.round(c.class_mastery * 100)}
                 </td>
               ))}
@@ -80,15 +97,17 @@ export function MasteryHeatmap({ data, studentLink }: { data: ClassDashboard; st
           </tbody>
         </table>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600" aria-label="Legenda do domínio">
+      <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-ink-muted" aria-label="Legenda do domínio">
         <span>Domínio (%):</span>
-        {STEPS.map((s) => (
-          <span key={s.label} className="inline-flex items-center gap-1">
+        {steps.map((s, i) => (
+          <span key={LABELS[i]} className="inline-flex items-center gap-1">
             <span className="inline-block h-3 w-5 rounded-sm" style={{ background: s.bg }} />
-            {s.label}
+            {LABELS[i]}
           </span>
         ))}
-        <span>· 🔎 revisão em andamento</span>
+        <span className="inline-flex items-center gap-1">
+          · <span className="h-2 w-2 rounded-full bg-accent" /> revisão de base em andamento
+        </span>
       </div>
     </div>
   );

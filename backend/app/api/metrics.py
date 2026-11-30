@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_role
 from app.db import get_db
-from app.models import AnswerEvent, EngagementEvent, MinigameSession, MinigameVariant, StudentBadge, StudentProfile, User
+from app.models import (AnswerEvent, ClassMembership, EngagementEvent, MinigameSession, MinigameVariant, SchoolClass,
+                        StudentBadge, StudentProfile, User)
 from app.models.accounts import Role
 from app.models.base import utcnow
 from app.services import access
@@ -24,13 +25,17 @@ router = APIRouter(prefix="/api/metricas", tags=["métricas do piloto"])
 
 def _students_in_scope(db: Session, user: User) -> set[str]:
     q = select(StudentProfile.user_id)
-    if user.role == Role.ADMIN_ESCOLA:
+    if user.role == Role.ADMIN_ESCOLA:  # a escola inteira
         q = q.join(User, User.id == StudentProfile.user_id).where(User.school_id == user.school_id)
+    else:  # professor: alunos das turmas dele
+        q = (q.join(ClassMembership, ClassMembership.student_id == StudentProfile.user_id)
+             .join(SchoolClass, SchoolClass.id == ClassMembership.class_id)
+             .where(SchoolClass.teacher_id == user.id))
     return {sid for sid in db.scalars(q).all() if access.has_consent(db, sid)}
 
 
 @router.get("/engajamento")
-def engagement(dias: int = 28, user: User = Depends(require_role(Role.REVISOR, Role.ADMIN_ESCOLA)),
+def engagement(dias: int = 28, user: User = Depends(require_role(Role.PROFESSOR, Role.ADMIN_ESCOLA)),
                db: Session = Depends(get_db)) -> dict:
     now = utcnow()
     since = now - timedelta(days=dias)

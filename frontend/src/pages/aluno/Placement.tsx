@@ -57,7 +57,7 @@ export default function Placement() {
   if (summary)
     return (
       <Card>
-        <h1 className="text-xl font-bold">🎉 Trilha montada!</h1>
+        <h1 className="text-xl font-bold">Sua trilha está pronta</h1>
         <p className="mt-2 text-slate-700">{summary.message}</p>
         <p className="mt-2 text-sm text-slate-600">
           Você respondeu {summary.answered} questões. Habilidades já marcadas como concluídas (provisoriamente):{" "}

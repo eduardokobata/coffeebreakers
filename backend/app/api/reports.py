@@ -75,6 +75,6 @@ def class_pdf_export(class_id: str, user: User = Depends(require_role(Role.PROFE
 
 
 @router.post("/api/relatorios/lote")
-def run_batch(user: User = Depends(require_role(Role.REVISOR)), db: Session = Depends(get_db)) -> dict:
+def run_batch(user: User = Depends(require_role(Role.PROFESSOR, Role.ADMIN_ESCOLA)), db: Session = Depends(get_db)) -> dict:
     """Roda o lote diário agora (o normal é o agendamento: python -m app.jobs.daily_reports)."""
     return redator.run_daily(db)

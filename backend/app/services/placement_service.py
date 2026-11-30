@@ -29,10 +29,17 @@ def _domain(db: Session, session: PlacementSession) -> Placement:
     lg = graph_service.load(db)
     profile = db.get(StudentProfile, session.student_id)
     pl = Placement(lg.graph, profile.grade, PlacementConfig(session.total, quick=session.quick))
-    for node_id, _, correct in session.answers:
+    for node_id, question_id, correct in session.answers:
         assert pl.next_node() == node_id, "replay do nivelamento divergiu"
-        pl.record(node_id, correct)
+        if question_id is None:  # nó pulado por falta de questão compatível com o canal
+            pl.skip(node_id)
+        else:
+            pl.record(node_id, correct)
     return pl
+
+
+def _answered(session: PlacementSession) -> list:
+    return [entry for entry in session.answers if entry[1] is not None]
 
 
 def start(db: Session, student_id: str, quick: bool) -> PlacementSession:
@@ -55,22 +62,48 @@ def start(db: Session, student_id: str, quick: bool) -> PlacementSession:
 
 def state(db: Session, session: PlacementSession, multiple_choice_only: bool = False) -> dict:
     pl = _domain(db, session)
-    node_id = pl.next_node()
+    question, node_id = None, None
+    if session.status == "em_andamento":
+        question, node_id = _next_question(db, session, pl, multiple_choice_only)
     out = {
         "id": session.id,
         "status": session.status,
         "total": session.total,
         "quick": session.quick,
-        "answered": len(session.answers),
+        "answered": len(_answered(session)),
         "question": None,
     }
-    if node_id and session.status == "em_andamento":
-        asked = {qid for _, qid, _ in session.answers}
-        q = questions.pick(db, session.student_id, node_id, PLACEMENT_DIFFICULTY, exclude=asked, primary_only=True,
-                           multiple_choice_only=multiple_choice_only)
-        out["question"] = questions.question_dict(db, q)
+    if question is not None:
+        out["question"] = questions.question_dict(db, question)
         out["node"] = {"id": node_id, "title": graph_service.load(db).nodes[node_id].title}
     return out
+
+
+def _next_question(db: Session, session: PlacementSession, pl: Placement,
+                   multiple_choice_only: bool) -> tuple[Question | None, str | None]:
+    """Questão do próximo nó; pula (e persiste o pulo) nós sem questão no formato pedido.
+
+    O WhatsApp só aceita múltipla escolha e alguns nós só têm questões abertas: sem o
+    pulo, o nivelamento ficaria preso nesse nó para sempre.
+    """
+    asked = {qid for _, qid, _ in session.answers if qid}
+    skipped = False
+    while (node_id := pl.next_node()) is not None:
+        try:
+            question = questions.pick(db, session.student_id, node_id, PLACEMENT_DIFFICULTY, exclude=asked,
+                                      primary_only=True, multiple_choice_only=multiple_choice_only)
+        except NotFound:
+            pl.skip(node_id)
+            session.answers = [*session.answers, [node_id, None, None]]
+            skipped = True
+            continue
+        if skipped:
+            db.commit()
+        return question, node_id
+    # Os nós restantes eram incompatíveis com o canal: encerra com o que já foi respondido.
+    finish(db, session, pl)
+    db.commit()
+    return None, None
 
 
 def answer(db: Session, student_id: str, question_id: str, response: str, multiple_choice_only: bool = False) -> dict:
@@ -104,10 +137,10 @@ def finish(db: Session, session: PlacementSession, pl: Placement) -> dict:
     db.get(StudentProfile, session.student_id).placement_status = "concluido"
     done = Counter(lg.graph.discipline_of(n) for n, ev in evaluations.items() if is_completed(ev.state))
     extra = gamification_service.after_activity(db, session.student_id, "nivelamento", "concluiu",
-                                                {"respostas": len(session.answers)}, session.finished_at)
+                                                {"respostas": len(_answered(session))}, session.finished_at)
     return {
         **extra,
-        "answered": len(session.answers),
+        "answered": len(_answered(session)),
         "correct": sum(1 for *_, c in session.answers if c),
         "provisionally_completed": dict(done),
         "message": "Pronto! Sua trilha foi montada. Os nós marcados como concluídos ainda serão confirmados nas aulas.",

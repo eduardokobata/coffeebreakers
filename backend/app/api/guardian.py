@@ -4,7 +4,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.serializers import student_summary
-from app.auth import hash_password, require_role
+from app.auth import require_role
 from app.db import get_db
 from app.domain.consent import require_guardian_of
 from app.models import ClassMembership, ConsentRecord, StudentProfile, User
@@ -16,13 +16,6 @@ from app.config import get_settings
 
 router = APIRouter(prefix="/api/responsavel", tags=["responsável"])
 guardian_only = require_role(Role.RESPONSAVEL)
-
-
-class ChildIn(BaseModel):
-    name: str = Field(min_length=2)
-    email: str
-    password: str = Field(min_length=6)
-    grade: int = Field(ge=6, le=9)
 
 
 class WhatsAppPhoneIn(BaseModel):
@@ -39,21 +32,6 @@ def _child(db: Session, guardian: User, student_id: str) -> StudentProfile:
 def children(user: User = Depends(guardian_only), db: Session = Depends(get_db)) -> list[dict]:
     rows = db.scalars(select(StudentProfile).where(StudentProfile.guardian_id == user.id)).all()
     return [student_summary(db, p) for p in rows]
-
-
-@router.post("/filhos", status_code=201)
-def create_child(body: ChildIn, user: User = Depends(guardian_only), db: Session = Depends(get_db)) -> dict:
-    """A conta da criança nasce pendurada no responsável (hierarquia de contas), ainda sem consentimento."""
-    email = body.email.strip().lower()
-    if db.scalar(select(User).where(User.email == email)):
-        raise HTTPException(409, detail={"code": "email_em_uso", "message": "e-mail já cadastrado"})
-    child = User(email=email, name=body.name, role=Role.ALUNO, password_hash=hash_password(body.password))
-    db.add(child)
-    db.flush()
-    profile = StudentProfile(user_id=child.id, guardian_id=user.id, grade=body.grade)
-    db.add(profile)
-    db.commit()
-    return student_summary(db, profile)
 
 
 @router.post("/filhos/{student_id}/consentimento")

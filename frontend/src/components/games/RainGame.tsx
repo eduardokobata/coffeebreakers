@@ -50,7 +50,7 @@ export function RainGame({
         <span className="font-semibold text-slate-900">{pub.rule}</span>
         <span className="tabular-nums text-slate-600">⏱ {Math.max(0, left)} s</span>
       </div>
-      <div className="relative h-[400px] overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-b from-sky-50 to-white">
+      <div data-game className="relative h-[400px] overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-b from-sky-50 to-surface">
         {pub.items.map((it, i) => {
           const isTapped = tapped.includes(it.id);
           return (
@@ -58,7 +58,7 @@ export function RainGame({
               key={it.id}
               onClick={() => !isTapped && setTapped((t) => [...t, it.id])}
               className={`absolute rounded-full border-2 px-3 py-2 text-sm font-bold shadow-sm ${
-                isTapped ? "border-[#2a78d6] bg-[#2a78d6] text-white" : "border-slate-300 bg-white text-slate-900"
+                isTapped ? "border-primary bg-primary text-white" : "border-slate-300 bg-surface text-slate-900"
               }`}
               style={{
                 left: `${8 + ((i * 37) % 70)}%`,

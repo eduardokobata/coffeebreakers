@@ -38,10 +38,11 @@ def main() -> int:
     rita, admin, prof = login("rita@familia.demo"), login("admin@escola.demo"), login("prof.ana@escola.demo")
 
     email = f"smoke{stamp}@aluno.demo"
-    child = client.post("/api/responsavel/filhos", headers=rita,
-                        json={"name": f"Teste Smoke {stamp}", "email": email, "password": "segredo1", "grade": 6}).json()
+    child = client.post("/api/professor/alunos", headers=prof,
+                        json={"name": f"Teste Smoke {stamp}", "email": email, "password": "segredo1", "grade": 6,
+                              "guardian_email": "rita@familia.demo"}).json()
     sid = child["id"]
-    step("responsável cria a conta da criança (sem consentimento)", child["consent"] is False)
+    step("professor cadastra o aluno vinculado ao responsável (sem consentimento)", child["consent"] is False)
     kid = login(email, "segredo1")
     res = client.get(f"/api/alunos/{sid}/progresso", headers=kid)
     step("sem consentimento: dados não são tratados", res.status_code == 403, res.json()["detail"]["code"])
@@ -107,7 +108,7 @@ def main() -> int:
     pdf = client.get(f"/api/relatorios/{sid}/pdf", headers=rita)
     step("PDF do relatório", pdf.content.startswith(b"%PDF"), f"{len(pdf.content)} bytes")
 
-    rev = login("revisor@equipe.demo")
+    rev = prof  # a revisão de conteúdo é do professor
     q = client.get("/api/revisao/fila", headers=rev).json()
     step("fila de revisão", "content" in q, f"{q['counts']}")
     m = client.get("/api/metricas/engajamento", headers=rev).json()

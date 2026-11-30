@@ -89,7 +89,7 @@ def test_audiences_get_their_own_view(facts):
     guardian = render(Audience.RESPONSAVEL, facts)
     teacher = render(Audience.PROFESSOR, facts)
     assert "EF06MA07" in teacher and "EF06MA07" not in student and "EF06MA07" not in guardian
-    assert "revisão curta" in guardian
+    assert "revisão dessas bases" in guardian
     assert len(student) < len(guardian)
 
 
