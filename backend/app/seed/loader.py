@@ -122,18 +122,20 @@ def load_accounts(db: Session) -> list[tuple[str, str]]:
     db.add(School(id=acc.SCHOOL_ID, name=acc.SCHOOL_NAME))
     for s in acc.STAFF:
         db.add(User(id=s.id, email=s.email, name=s.name, role=s.role, password_hash=password,
-                    school_id=acc.SCHOOL_ID if s.school else None))
+                    school_id=acc.SCHOOL_ID if s.school else None, birth_date=acc.demo_birth_date(s.id, s.role)))
     db.flush()
     for class_id, name, grade, teacher in acc.CLASSES:
         db.add(SchoolClass(id=class_id, school_id=acc.SCHOOL_ID, name=name, grade=grade, teacher_id=teacher))
     db.flush()
 
     def add_family(guardian_id, guardian_email, guardian_name, students):
-        db.add(User(id=guardian_id, email=guardian_email, name=guardian_name, role="responsavel", password_hash=password))
+        db.add(User(id=guardian_id, email=guardian_email, name=guardian_name, role="responsavel", password_hash=password,
+                    birth_date=acc.demo_birth_date(guardian_id, "responsavel")))
         db.flush()
         for sid, email, name, grade, consent, class_id, school in students:
             db.add(User(id=sid, email=email, name=name, role="aluno", password_hash=password,
-                        school_id=acc.SCHOOL_ID if school else None))
+                        school_id=acc.SCHOOL_ID if school else None,
+                        birth_date=acc.demo_birth_date(sid, "aluno", grade)))
             db.flush()
             db.add(StudentProfile(user_id=sid, guardian_id=guardian_id, grade=grade))
             if consent:

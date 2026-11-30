@@ -87,3 +87,26 @@ def test_migrate_schema_lifts_the_old_20_student_limit(tmp_path):
             assert connection.execute(text("SELECT max_size FROM classes")).scalar() == 150
     finally:
         db.configure(previous_url)
+
+
+def test_migrate_schema_adds_birth_date_and_fills_only_demo_accounts(tmp_path):
+    url = f"sqlite:///{tmp_path / 'birth.sqlite3'}"
+    engine = create_engine(url)
+    with engine.begin() as connection:
+        connection.execute(text(
+            "CREATE TABLE users (id VARCHAR(32) PRIMARY KEY, email VARCHAR(200), name VARCHAR(200), "
+            "role VARCHAR(20), password_hash VARCHAR(200), school_id VARCHAR(32), created_at TIMESTAMP)"
+        ))
+        connection.execute(text("INSERT INTO users (id, email, name, role, password_hash) VALUES "
+                                "('prof-ana', 'prof.ana@escola.demo', 'Ana', 'professor', 'x$y'), "
+                                "('u-real', 'pessoa@exemplo.com', 'Pessoa', 'responsavel', 'x$y')"))
+    previous_url = str(db.engine.url)
+    try:
+        db.configure(url)
+        db.migrate_schema()
+        with db.engine.connect() as connection:
+            rows = dict(connection.execute(text("SELECT id, birth_date FROM users")).all())
+        assert rows["prof-ana"] is not None  # conta demo ganha a data fictícia do seed
+        assert rows["u-real"] is None  # conta real antiga não recebe data inventada
+    finally:
+        db.configure(previous_url)

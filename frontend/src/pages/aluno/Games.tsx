@@ -163,7 +163,7 @@ export default function Games() {
             <h2 id={`jogos-${d.id}`} className="section-mark mb-4 text-lg font-semibold text-ink">
               {d.title}
             </h2>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="m-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {games.map((g) => (
                 <li key={`${g.template_id}-${g.mode}-${g.node_id}`}>
                   <GameCard g={g} />

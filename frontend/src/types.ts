@@ -13,6 +13,8 @@ export interface User {
   email: string;
   role: Role;
   school_id: string | null;
+  /** AAAA-MM-DD; informada no cadastro e nunca editada (null em contas antigas). */
+  birth_date?: string | null;
 }
 
 export interface StudentSummary extends User {
@@ -207,6 +209,20 @@ export interface AnswerResult {
   diagnosis?: Diagnosis | null;
   new_badges?: NewBadge[];
   streak?: number;
+}
+
+/** Tira-dúvidas pós-erro (POST /api/tutor). */
+export interface TutorTurn {
+  role: "aluno" | "tutor";
+  text: string;
+}
+
+export interface TutorReply {
+  reply: string;
+  node_id: string;
+  generated_by: string;
+  fallback: boolean;
+  label: string;
 }
 
 export interface NodePage extends GraphNode {

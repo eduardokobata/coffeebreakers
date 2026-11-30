@@ -7,7 +7,7 @@ que um provedor real.
 import re
 import unicodedata
 
-from app.llm.base import DraftItem, LinkProposal, NodeContext, QuestionDraft
+from app.llm.base import DraftItem, LinkProposal, NodeContext, QuestionDraft, TutorContext, TutorTurn
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 _QUESTION = re.compile(r"^\s*(\d{1,2})\s*[.)-]\s*(.+)$")
@@ -26,8 +26,44 @@ _DISTRACTORS = {
 }
 
 
+def _first_sentences(text: str, n: int) -> str:
+    return " ".join(_SENTENCE.split(text.strip())[:n])
+
+
+def guided_reply(ctx: TutorContext, history: list[TutorTurn], message: str) -> str:
+    """Tira-dúvidas sem LLM: explica o erro só com a questão, a resolução e o conteúdo aprovados.
+
+    Serve de provedor local e de alternativa segura quando o LLM falha ou não passa na conferência.
+    """
+    turn = sum(1 for t in history if t.role == "tutor")
+    node = ctx.node
+    why = ctx.solution or _first_sentences(node.approved_text, 2)
+    asked_example = "exemplo" in message.lower()
+    if asked_example and node.example:
+        return f"Claro! Veja este exemplo resolvido: {node.example} Agora compare com a questão: o caminho é parecido."
+    if turn == 0:
+        yours = f"Você respondeu “{ctx.student_response}”, mas" if ctx.student_response else "Aqui"
+        return (
+            f"Tudo bem errar, é assim que a gente aprende! {yours} a resposta esperada é “{ctx.expected}”. "
+            f"Veja o porquê: {why} Em qual passo você pensou diferente?"
+        )
+    if turn == 1:
+        tip = f" Um exemplo: {node.example}" if node.example else ""
+        return (
+            f"Vamos olhar a ideia principal de “{node.title}”: {_first_sentences(node.approved_text, 2)}{tip} "
+            f"Releia a questão com essa ideia e veja por que “{ctx.expected}” funciona."
+        )
+    return (
+        f"Boa pergunta! O caminho desta questão é este: {why} "
+        "Se ainda ficou confuso, leve essa dúvida para o professor: ele pode explicar de outro jeito."
+    )
+
+
 class MockProvider:
     name = "mock"
+
+    def tutor_reply(self, ctx: TutorContext, history: list[TutorTurn], message: str) -> str:
+        return guided_reply(ctx, history, message)
 
     def generate_explanation(self, node: NodeContext, variant: str) -> str:
         sentences = _SENTENCE.split(node.approved_text.strip())

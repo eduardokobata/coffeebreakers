@@ -5,9 +5,13 @@
   existente; nasce sem consentimento e sem turma (quem aloca em turma é a escola).
 - Professor: criado pela equipe da escola.
 - Equipe: provisionada pela plataforma (seed), sem cadastro aberto.
+
+Toda conta informa a data de nascimento; responsável, professor e equipe precisam ter
+18 anos ou mais (app/domain/age.py). A data não é editada depois do cadastro.
 """
 
 import re
+from datetime import date
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -15,8 +19,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import hash_password
+from app.domain.age import BirthDateError, check_birth_date, parse_birth_date
 from app.models import StudentProfile, User
 from app.models.accounts import Role
+from app.models.base import utcnow
+from app.services.gamification_service import local_date
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
 PASSWORD_MIN, PASSWORD_MAX = 8, 128
@@ -55,6 +62,14 @@ def check_grade(grade: int | None) -> int:
     return grade
 
 
+def check_birth(value: str | None, role: Role, today: date | None = None) -> date:
+    """Data de nascimento obrigatória e coerente com o cargo (18+ para cargos de adulto)."""
+    try:
+        return check_birth_date(parse_birth_date(value), role.value, today or local_date(utcnow()))
+    except BirthDateError as exc:
+        raise invalid(422, exc.code, str(exc)) from None
+
+
 def _email_conflict() -> HTTPException:
     return invalid(409, "email_em_uso", "Já existe uma conta com este e-mail.")
 
@@ -81,26 +96,29 @@ def _commit(db: Session) -> None:
         raise _email_conflict() from None
 
 
-def create_user(db: Session, *, name: str, email: str, password: str, role: Role,
+def create_user(db: Session, *, name: str, email: str, password: str, role: Role, birth_date: str | None,
                 school_id: str | None = None) -> User:
     name, email = clean_name(name), clean_email(email)
+    birth = check_birth(birth_date, role)
     check_password(password)
     ensure_email_free(db, email)
-    user = User(email=email, name=name, role=role.value, password_hash=hash_password(password), school_id=school_id)
+    user = User(email=email, name=name, role=role.value, password_hash=hash_password(password), school_id=school_id,
+                birth_date=birth)
     db.add(user)
     _commit(db)
     return user
 
 
 def create_student(db: Session, *, name: str, email: str, password: str, grade: int | None,
-                   guardian_email: str, school_id: str | None = None) -> StudentProfile:
+                   guardian_email: str, birth_date: str | None, school_id: str | None = None) -> StudentProfile:
     name, email = clean_name(name), clean_email(email)
+    birth = check_birth(birth_date, Role.ALUNO)
     check_password(password)
     grade = check_grade(grade)
     guardian = find_guardian(db, guardian_email)
     ensure_email_free(db, email)
     student = User(email=email, name=name, role=Role.ALUNO.value, password_hash=hash_password(password),
-                   school_id=school_id)
+                   school_id=school_id, birth_date=birth)
     db.add(student)
     db.flush()
     profile = StudentProfile(user_id=student.id, guardian_id=guardian.id, grade=grade)

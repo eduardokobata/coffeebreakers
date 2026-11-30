@@ -48,6 +48,13 @@ export const FAQ: FaqSection[] = [
         ],
       },
       {
+        id: "sem-escola",
+        question: "A minha escola não usa o Marco, eu ainda posso utilizá-lo para estudar?",
+        answer: [
+          "Sim, é possível usar o Marco para estudar mesmo que a sua escola não o utilize. Basta criar uma conta e contar com a aprovação de um responsável.",
+        ],
+      },
+      {
         id: "proxima-questao",
         question: "Como o Marco escolhe a próxima questão?",
         answer: [
@@ -68,6 +75,20 @@ export const FAQ: FaqSection[] = [
     title: "Estudo pelo WhatsApp",
     items: [
       {
+        id: "por-que-whatsapp",
+        question: "Por que o WhatsApp?",
+        answer: [
+          "O WhatsApp é um dos aplicativos mais usados do Brasil, inclusive por crianças e adolescentes. Ao oferecer suporte para ele, o Marco se aproxima da rotina real dos estudantes e incentiva o hábito de estudar no dia a dia.",
+        ],
+      },
+      {
+        id: "whatsapp-obrigatorio",
+        question: "Meu filho é obrigado a usar WhatsApp?",
+        answer: [
+          "Não. A classificação indicativa do WhatsApp é para maiores de 14 anos. Caso os responsáveis prefiram não liberar o uso ou não vincular um número, o aluno pode estudar normalmente direto pelo aplicativo do Marco, com uma interface intuitiva e adequada à sua faixa etária.",
+        ],
+      },
+      {
         id: "como-funciona-whatsapp",
         question: "Como funciona o estudo pelo WhatsApp?",
         answer: [
@@ -78,7 +99,7 @@ export const FAQ: FaqSection[] = [
         id: "vincular-whatsapp",
         question: "Como vincular o WhatsApp do aluno?",
         answer: [
-          "O responsável informa o número do aluno no painel e gera um código de uso único. O aluno envia VINCULAR seguido do código para o número do Marco. O vínculo só funciona com a autorização do responsável ativa.",
+          "O responsável informa o número do aluno ou dos próprios responsáveis no painel e gera um código de uso único. O aluno envia VINCULAR seguido do código para o número do Marco. O vínculo só funciona com a autorização do responsável ativa.",
         ],
       },
       {
@@ -110,7 +131,10 @@ export const FAQ: FaqSection[] = [
       {
         id: "quem-cria-conta",
         question: "Quem pode criar conta?",
-        answer: ["Cada cargo entra de um jeito:"],
+        answer: [
+          "Todo cadastro pede a data de nascimento, que não muda depois. Responsável, professor e equipe da escola precisam ter 18 anos ou mais.",
+          "Cada cargo entra de um jeito:",
+        ],
         list: [
           { term: "Responsável", text: "cria a própria conta na tela de acesso" },
           { term: "Aluno", text: "cria a própria conta informando o e-mail de um responsável já cadastrado, ou é cadastrado pelo professor" },

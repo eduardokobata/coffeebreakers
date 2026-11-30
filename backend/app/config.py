@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     gemini_fallback_models: str = "gemini-3.5-flash,gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 40.0
 
+    # Tira-dúvidas com IA depois de um erro (POST /api/tutor). Limite de perguntas do aluno por questão.
+    tutor_enabled: bool = True
+    tutor_max_messages: int = 8
+
     # Geração de rascunhos de questões (professor): máximo por pedido
     question_gen_max: int = 5
 

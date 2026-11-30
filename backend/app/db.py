@@ -104,6 +104,24 @@ def migrate_schema() -> None:
                 text("INSERT INTO schema_migrations (version) VALUES (:version)"),
                 {"version": "20261130_01_skins_do_marco"},
             )
+        if "20261130_03_data_de_nascimento" not in applied:
+            # Data de nascimento passa a ser obrigatória no cadastro. Contas demo (*.demo) recebem a data
+            # fictícia do seed; contas reais antigas ficam sem data (a tela mostra "Não informada").
+            _add_column_if_missing(connection, "users", "birth_date", "DATE")
+            if "users" in inspect(connection).get_table_names():
+                from app.seed.accounts import demo_birth_date
+
+                rows = connection.execute(text(
+                    "SELECT u.id, u.role, p.grade FROM users u LEFT JOIN student_profiles p ON p.user_id = u.id "
+                    "WHERE u.birth_date IS NULL AND u.email LIKE '%.demo'"
+                )).all()
+                for user_id, role, grade in rows:
+                    connection.execute(text("UPDATE users SET birth_date = :d WHERE id = :id"),
+                                       {"d": demo_birth_date(user_id, role, grade), "id": user_id})
+            connection.execute(
+                text("INSERT INTO schema_migrations (version) VALUES (:version)"),
+                {"version": "20261130_03_data_de_nascimento"},
+            )
         if "20261129_02_whatsapp_game_state" not in applied:
             _add_column_if_missing(connection, "whatsapp_conversations", "minigame_session_id", "VARCHAR(32)")
             _add_column_if_missing(connection, "whatsapp_conversations", "game_state", "JSON")

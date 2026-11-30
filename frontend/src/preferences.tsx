@@ -96,3 +96,12 @@ export function usePreferences(): PreferencesValue {
   if (!ctx) throw new Error("usePreferences fora do PreferencesProvider");
   return ctx;
 }
+
+/** Movimento reduzido agora: escolha no app (data-motion) ou preferência do sistema. Para animações feitas em JS. */
+export function motionReduced(): boolean {
+  if (typeof document === "undefined") return true;
+  return (
+    document.documentElement.getAttribute("data-motion") === "reduzido" ||
+    (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
+  );
+}

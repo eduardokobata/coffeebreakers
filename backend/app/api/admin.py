@@ -34,6 +34,7 @@ class TeacherIn(BaseModel):
     name: str
     email: str
     password: str
+    birth_date: str | None = None  # AAAA-MM-DD; professor precisa ter 18 anos ou mais
 
 
 def _class(db: Session, admin: User, class_id: str) -> SchoolClass:
@@ -99,7 +100,8 @@ def school_students(user: User = Depends(admin_only), db: Session = Depends(get_
 def create_teacher(body: TeacherIn, user: User = Depends(admin_only), db: Session = Depends(get_db)) -> dict:
     """A equipe cria a conta do professor na escola; a senha inicial é repassada a ele."""
     teacher = accounts.create_user(db, name=body.name, email=body.email, password=body.password,
-                                   role=Role.PROFESSOR, school_id=user.school_id)
+                                   role=Role.PROFESSOR, birth_date=body.birth_date,
+                                   school_id=user.school_id)
     return user_dict(teacher)
 
 

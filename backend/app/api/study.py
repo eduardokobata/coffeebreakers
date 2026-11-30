@@ -1,5 +1,7 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agents import diagnostico, seletor
@@ -9,6 +11,7 @@ from app.db import get_db
 from app.domain.node_state import NodeState
 from app.domain.selector import ExplanationVariant, explanation_variant
 from app.errors import NotFound
+from app.llm.base import TutorTurn
 from app.models import User
 from app.models.accounts import Role
 from app.services import access, content_service, graph_service, learning, placement_service
@@ -38,9 +41,16 @@ class FlagIn(BaseModel):
     reason: str | None = None
 
 
+class TutorTurnIn(BaseModel):
+    role: Literal["aluno", "tutor"]
+    text: str = Field(max_length=2000)
+
+
 class TutorIn(BaseModel):
-    message: str
+    question_id: str
+    message: str = Field(min_length=1, max_length=500)
     node_id: str | None = None
+    history: list[TutorTurnIn] = Field(default_factory=list, max_length=30)
 
 
 def _bad_request(exc: ValueError) -> HTTPException:
@@ -153,12 +163,19 @@ def placement_answer(body: PlacementAnswerIn, user: User = Depends(student_only)
         raise _bad_request(exc) from exc
 
 
-# --- tutor (fora do escopo) ---------------------------------------------------
+# --- tira-dúvidas pós-erro -------------------------------------------------------
 
-@router.post("/api/tutor", status_code=501)
-def tutor(body: TutorIn, user: User = Depends(student_only)) -> dict:
-    """Ponto de entrada reservado para o futuro agente tutor. Não implementado na PoC."""
-    if not tutor_agent.ENABLED:
+@router.post("/api/tutor")
+def tutor(body: TutorIn, user: User = Depends(student_only), db: Session = Depends(get_db)) -> dict:
+    """Tira-dúvidas com IA sobre uma questão que o aluno acabou de errar (ver agents/tutor.py)."""
+    message = body.message.strip()
+    if not message:
+        raise _bad_request(ValueError("escreva a sua dúvida"))
+    history = [TutorTurn(t.role, t.text) for t in body.history]
+    try:
+        return tutor_agent.reply(db, user.id, body.question_id, message, history, body.node_id)
+    except tutor_agent.TutorDisabled as exc:
         raise HTTPException(501, detail={"code": "tutor_indisponivel",
-                                         "message": "O tutor por conversa ainda não faz parte do app."})
-    return {}
+                                         "message": "O tira-dúvidas está desligado neste momento."}) from exc
+    except ValueError as exc:
+        raise _bad_request(exc) from exc

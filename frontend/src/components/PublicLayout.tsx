@@ -75,7 +75,11 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-ink-muted sm:px-6">
-          <span>© {new Date().getFullYear()} Marco</span>
+          <span>
+            © {new Date().getFullYear()} Marco
+            <span aria-hidden className="mx-1.5 text-line">·</span>
+            Desenvolvido por <span className="font-medium text-ink">Coffeebreakers</span>
+          </span>
           <span className="flex gap-4">
             <Link to="/sobre" className="hover:text-ink">
               Sobre nós

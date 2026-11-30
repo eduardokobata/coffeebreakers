@@ -58,7 +58,7 @@ export default function Achievements() {
               <BarFill value={lvl.xp_in_level / (lvl.xp_in_level + lvl.xp_to_next)} className="bg-accent" />
             </div>
             <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-ink-muted sm:justify-start">
-              <Chispas value={data.xp} className="font-semibold text-ink" />
+              <Chispas value={data.xp} countFrom={0} className="font-semibold text-ink" />
               <span>faltam {lvl.xp_to_next} Chispas para o nível {lvl.level + 1}</span>
               <span>
                 🔥 {data.streak} {data.streak === 1 ? "dia seguido" : "dias seguidos"}
@@ -97,7 +97,7 @@ export default function Achievements() {
 
       <Card className="m-rise p-5 sm:p-6">
         <h2 className="mb-4 text-lg font-semibold text-ink">Conquistas</h2>
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="m-stagger grid gap-3 sm:grid-cols-2">
           {data.badges.map((b) => (
             <li key={b.id} className={`flex items-center gap-3 rounded-2xl p-3 ${b.earned ? "bg-accent-soft/60" : "bg-raised/60"}`}>
               <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface text-2xl ${b.earned ? "" : "grayscale opacity-60"}`} aria-hidden>

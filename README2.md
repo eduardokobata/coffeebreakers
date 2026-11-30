@@ -74,9 +74,10 @@ A tela de acesso tem quatro cargos: **Aluno**, **Professor**, **Responsável** e
 | Professor | Pela equipe (`POST /api/admin/professores`) | Entra na escola da equipe que o criou |
 | Equipe | Provisionada pela plataforma (seed) | Sem cadastro aberto |
 
+- **Data de nascimento:** obrigatória em toda criação de conta (`birth_date`, `AAAA-MM-DD`), nos três caminhos acima e em qualquer outro que use `services/accounts.py`. Responsável, professor e equipe precisam ter **18 anos ou mais** (`app/domain/age.py`); para o aluno só se confere se a data é plausível. A data aparece em Configurações como campo somente leitura e não há rota para editá-la. A migração `20261130_03_data_de_nascimento` cria a coluna e preenche só as contas demo (`*.demo`); contas reais antigas ficam sem data ("Não informada").
 - **Turma:** só a escola aloca (`POST /api/admin/turmas/{id}/alunos`, por e-mail). Alunos criados pelo professor já pertencem à escola e aparecem em "sem turma"; alunos que criaram a conta sozinhos entram pela inclusão por e-mail.
 - **Login com cargo:** `POST /api/auth/login` aceita `role`. Só depois da senha correta, um cargo diferente responde 409 `cargo_diferente` ("Esta conta é de Professor. Escolha Professor para entrar.").
-- **Erros** têm código estável e mensagem em português: `nome_invalido`, `email_invalido`, `senha_fraca` (mínimo de 8 caracteres, com letras e números), `email_em_uso` (409), `ano_invalido`, `responsavel_invalido` e `responsavel_nao_encontrado`.
+- **Erros** têm código estável e mensagem em português: `nome_invalido`, `email_invalido`, `senha_fraca` (mínimo de 8 caracteres, com letras e números), `email_em_uso` (409), `ano_invalido`, `responsavel_invalido`, `responsavel_nao_encontrado`, `nascimento_invalido` e `menor_de_idade`.
 - **Interface:** `/login` e `/cadastro` são abas da mesma tela, com o cargo em `?cargo=`. Professor e Equipe só têm a aba Entrar. Após entrar, o usuário volta à página protegida de onde veio (se for da área do seu cargo) ou vai para a inicial do cargo.
 
 ### Páginas abertas, tema e FAQ
@@ -173,7 +174,11 @@ Roteiro de demo:
   - É gerado uma vez por nó e variante e reaproveitado por todos os alunos.
   - Passa pela verificação de contas e ancoragem. Se falhar, fica guardado como `rejeitado`, com o motivo, e o aluno vê a variante aprovada.
 - **LLM.** `app/llm/` define a interface; o padrão é `MockProvider` (determinístico, sem rede). O provedor real entra no marco 6.
-- **Tutor.** `POST /api/tutor` devolve 501 (ponto de entrada reservado) e há um botão "em breve" na UI.
+- **Tira-dúvidas pós-erro.** Quando o aluno erra uma questão em Estudar, o retorno oferece uma conversa com o Marco (`POST /api/tutor`, agente `app/agents/tutor.py`).
+  - Só abre para uma questão que o próprio aluno acabou de errar. A resposta dele vem do registro da tentativa, não do navegador.
+  - O LLM (o mesmo provedor configurado em `LLM_PROVIDER`) recebe só a questão, a resolução aprovada e o conteúdo aprovado da habilidade, com regras de tom e de assunto para o Ensino Fundamental.
+  - A resposta é conferida por código (contas, links/contatos, tamanho). Se o LLM falhar ou a conferência recusar, vale a explicação guiada montada só com o conteúdo aprovado.
+  - No máximo `TUTOR_MAX_MESSAGES` (8) perguntas por questão. `TUTOR_ENABLED=false` desliga a rota (501).
 - **Chispas** (no código, `xp`). +10 por acerto, +3 por esforço no erro e +50 por nó concluído, inclusive nas tarefas de casa. As Chispas **não** entram no domínio.
 
 ### API (marco 3)
@@ -187,7 +192,7 @@ Roteiro de demo:
 | `POST /api/conteudo/sinalizar` | "Isto parece errado" |
 | `POST /api/nivelamento/iniciar` · `GET /api/nivelamento/atual` · `POST /api/nivelamento/responder` | Nivelamento |
 | `GET /api/alunos/{id}/painel` | Dados do radar, das barras RPG, do nível e da revisão (aluno, responsável, professor da turma) |
-| `POST /api/tutor` | 501, reservado |
+| `POST /api/tutor` | `{question_id, message, history, node_id?}` → resposta do tira-dúvidas sobre a questão que o aluno errou |
 
 > Depois de atualizar o código de um marco para outro, rode `make seed`: o esquema é criado com `create_all`, sem migrações na PoC.
 
@@ -410,7 +415,7 @@ backend/app/agents/   mantenedor do grafo (pesos pessoais dos vínculos)
 backend/app/api/      rotas FastAPI
 backend/app/seed/     seed de Matemática e Português, contas, simulação de histórico
 backend/tests/integration/  API e serviços com SQLite em memória (com chaves estrangeiras ligadas)
-backend/app/agents/   diagnostico.py, seletor.py (ciclo de estudo), mantenedor.py, tutor.py (reservado)
+backend/app/agents/   diagnostico.py, seletor.py (ciclo de estudo), mantenedor.py, tutor.py (tira-dúvidas pós-erro)
 backend/app/llm/      interface de LLM + MockProvider
 backend/app/domain/minigames/  modelos de jogo: gerar, autoverificar, versão pública, placar (+ bancos curados de LP)
 frontend/src/         React: pages/aluno (Início, Trilhas, Nó, Estudar, Nivelamento), components (radar, barras, conteúdo, questão)
@@ -465,7 +470,7 @@ frontend/src/         React: pages/aluno (Início, Trilhas, Nó, Estudar, Nivela
   - privacidade e conformidade completas (os termos são de demonstração; precisa de revisão jurídica: LGPD art. 14 e ECA Digital);
   - validação manual da integração WhatsApp/Evolution API com QR Code, túnel HTTPS e conta sintética, conforme o [contrato de produto](docs/contrato-produto-whatsapp.md);
   - modo offline;
-  - tutor por conversa (apenas o ponto de entrada existe);
+  - tutor por conversa livre (o tira-dúvidas atual só fala da questão que o aluno errou);
   - esquecimento no BKT;
   - medida externa de aprendizagem.
 - **Parâmetros a calibrar no piloto:** limiares de dados mínimos (5 respostas para análise, 5 por capítulo para tendência) e o limite do diagnóstico (6 questões, profundidade 3).

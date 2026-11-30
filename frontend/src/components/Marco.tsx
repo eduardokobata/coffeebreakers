@@ -1,5 +1,7 @@
 import { useId, type ReactNode } from "react";
 
+import { useCountUp } from "../hooks";
+
 /*
  * O Marcobô, personagem do Marco: um robozinho curioso (não humano) com as cores da marca. Cabeça cobalto, visor
  * escuro com olhos de luz, parafusos laranja e uma antena que termina no marcador laranja da
@@ -95,10 +97,13 @@ function Head({ f }: { f: boolean }) {
       <circle cx="90" cy="54" r="5" fill={C.orange} />
       <rect x="30" y="30" width="60" height="48" rx={f ? 24 : 17} fill={C.cobalt} />
       <rect x="38" y="40" width="44" height="28" rx={f ? 13 : 10} fill={C.visor} />
-      <ellipse cx="51" cy="53" rx="4.5" ry="6" fill={C.light} />
-      <ellipse cx="69" cy="53" rx="4.5" ry="6" fill={C.light} />
-      <circle cx="52.3" cy="51" r="1.4" fill={C.visor} />
-      <circle cx="70.3" cy="51" r="1.4" fill={C.visor} />
+      {/* olhos: piscam uma vez quando o Marcobô está num botão ou link sob o mouse (index.css) */}
+      <g className="m-avatar-eyes">
+        <ellipse cx="51" cy="53" rx="4.5" ry="6" fill={C.light} />
+        <ellipse cx="69" cy="53" rx="4.5" ry="6" fill={C.light} />
+        <circle cx="52.3" cy="51" r="1.4" fill={C.visor} />
+        <circle cx="70.3" cy="51" r="1.4" fill={C.visor} />
+      </g>
       <path d="M52 61.5 Q60 67.5 68 61.5" fill="none" stroke={C.light} strokeWidth="2.5" strokeLinecap="round" />
       {f && (
         <g stroke={C.light} strokeWidth="1.6" strokeLinecap="round">
@@ -320,11 +325,14 @@ export function MarcoAvatar({
       </defs>
       <g clipPath={`url(#${clip})`} style={locked ? { filter: "grayscale(1) brightness(0.55) contrast(0.9)" } : undefined}>
         <circle cx="60" cy="60" r="60" fill={BG[skin]} />
-        {parts.under}
-        {parts.antenna && <Antenna />}
-        {parts.body}
-        <Head f={variant === "f"} />
-        {parts.over}
+        {/* o boneco inteiro cresce um pouco a partir da base no hover (index.css, .m-avatar-head) */}
+        <g className="m-avatar-head">
+          {parts.under}
+          {parts.antenna && <Antenna />}
+          {parts.body}
+          <Head f={variant === "f"} />
+          {parts.over}
+        </g>
       </g>
     </svg>
   );
@@ -346,13 +354,25 @@ export function ChispaIcon({ size = 16, className = "" }: { size?: number; class
   );
 }
 
-/** "502 Chispas" / "1 Chispa", com a faísca. */
-export function Chispas({ value, className = "", plus = false }: { value: number; className?: string; plus?: boolean }) {
+/** "502 Chispas" / "1 Chispa", com a faísca. `countFrom`: conta a partir desse valor ao aparecer. */
+export function Chispas({
+  value,
+  className = "",
+  plus = false,
+  countFrom,
+}: {
+  value: number;
+  className?: string;
+  plus?: boolean;
+  countFrom?: number;
+}) {
+  const shown = useCountUp(value, countFrom ?? value);
   return (
     <span className={`inline-flex items-center gap-1 tabular-nums ${className}`}>
       <ChispaIcon size={14} />
       {plus ? "+" : ""}
-      {value} {Math.abs(value) === 1 ? "Chispa" : "Chispas"}
+      <span aria-hidden>{shown}</span>
+      <span className="sr-only">{value}</span> {Math.abs(value) === 1 ? "Chispa" : "Chispas"}
     </span>
   );
 }

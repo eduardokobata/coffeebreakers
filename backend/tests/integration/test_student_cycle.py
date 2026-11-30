@@ -215,12 +215,6 @@ def test_flag_content(api):
     assert api.client.post("/api/conteudo/sinalizar", json={}, headers=rafa).status_code == 422
 
 
-def test_tutor_is_reserved_entry_point(api):
-    res = api.client.post("/api/tutor", json={"message": "oi"}, headers=api.login("rafa@aluno.demo"))
-    assert res.status_code == 501
-    assert res.json()["detail"]["code"] == "tutor_indisponivel"
-
-
 def test_dashboard_has_rpg_bars_and_radar_data(api):
     lucas = api.login("lucas@aluno.demo")
     dash = api.client.get("/api/alunos/aluno-lucas/painel", headers=lucas).json()

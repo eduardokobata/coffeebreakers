@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { api, ApiError } from "../../api";
 import { TrustLabel } from "../../components/content";
-import { Button, Card, CodeBadge, ErrorBox, MasteryBar, PageHeader, Spinner, Tabs } from "../../components/ui";
+import { Button, Card, CodeBadge, ErrorBox, MasteryBar, PageHeader, Spinner, TabPanel, Tabs } from "../../components/ui";
 import { useApi } from "../../hooks";
 import type {
   ContentPackage,
@@ -509,11 +509,13 @@ export function ContentReview() {
         description="Explicações, questões e minijogos só chegam aos alunos depois da aprovação de um professor."
       />
       <Tabs label="Revisão" tabs={TABS} value={tab} onChange={setTab} />
-      {tab === "fila" && <Queue />}
-      {tab === "questoes" && <QuestionGenerator />}
-      {tab === "pacotes" && <Packages />}
-      {tab === "propostas" && <Proposals />}
-      {tab === "metricas" && <EngagementPanel />}
+      <TabPanel id={tab}>
+        {tab === "fila" && <Queue />}
+        {tab === "questoes" && <QuestionGenerator />}
+        {tab === "pacotes" && <Packages />}
+        {tab === "propostas" && <Proposals />}
+        {tab === "metricas" && <EngagementPanel />}
+      </TabPanel>
     </div>
   );
 }

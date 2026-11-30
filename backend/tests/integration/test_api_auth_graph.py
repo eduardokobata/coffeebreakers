@@ -71,7 +71,8 @@ def test_login_checks_the_selected_role_only_after_the_password(api):
 
 
 def _signup(api, **overrides):
-    body = {"name": "Clara Nunes", "email": "Clara@Exemplo.com ", "password": "segura123", **overrides}
+    body = {"name": "Clara Nunes", "email": "Clara@Exemplo.com ", "password": "segura123", "birth_date": "1988-04-12",
+            **overrides}
     return api.client.post("/api/auth/cadastro", json=body)
 
 
@@ -88,13 +89,14 @@ def test_signup_creates_a_guardian_session_and_allows_login(api):
 
 def test_student_signs_up_linked_to_a_guardian_without_consent_or_class(api):
     res = _signup(api, role="aluno", name="Tiago Nunes", email="tiago@exemplo.com", grade=4,
-                  guardian_email="MARIA@familia.demo")
+                  guardian_email="MARIA@familia.demo", birth_date="2017-03-02")
     assert res.status_code == 201, res.text
     me = api.client.get("/api/auth/me", headers={"Authorization": f"Bearer {res.json()['token']}"}).json()
     assert me["student"]["guardian_name"] == "Maria Souza"
     assert me["student"]["grade"] == 4
     assert me["student"]["consent"] is False
     assert me["user"]["school_id"] is None  # a escola é quem aloca
+    assert me["user"]["birth_date"] == "2017-03-02"
     maria = api.client.get("/api/responsavel/filhos", headers=api.login("maria@familia.demo")).json()
     assert "Tiago Nunes" in {c["name"] for c in maria}
 
@@ -107,6 +109,34 @@ def test_student_signup_requires_an_existing_guardian(api):
         res = _signup(api, **{"role": "aluno", "email": "tiago@exemplo.com", "grade": 5, **overrides})
         assert res.status_code == 422, res.text
         assert res.json()["detail"]["code"] == code
+
+
+def test_signup_requires_a_valid_birth_date(api):
+    cases = [({"birth_date": None}, "nascimento_invalido"), ({"birth_date": ""}, "nascimento_invalido"),
+             ({"birth_date": "12/04/1988"}, "nascimento_invalido"), ({"birth_date": "2999-01-01"}, "nascimento_invalido"),
+             ({"birth_date": "1880-01-01"}, "nascimento_invalido")]
+    for overrides, code in cases:
+        res = _signup(api, **overrides)
+        assert res.status_code == 422, (overrides, res.text)
+        assert res.json()["detail"]["code"] == code
+
+
+def test_guardian_must_be_an_adult(api):
+    from datetime import date
+
+    today = date.today()
+    almost = date(today.year - 18, today.month, today.day).toordinal() + 1  # faz 18 amanhã
+    res = _signup(api, birth_date=date.fromordinal(almost).isoformat())
+    assert res.status_code == 422
+    assert res.json()["detail"]["code"] == "menor_de_idade"
+    assert "18 anos" in res.json()["detail"]["message"]
+    # no dia do aniversário de 18 anos já pode
+    adult = date.fromordinal(almost - 1).isoformat()
+    assert _signup(api, birth_date=adult).status_code == 201
+    # o aluno pode ser menor de idade
+    kid = _signup(api, role="aluno", email="kid@exemplo.com", grade=6, guardian_email="maria@familia.demo",
+                  birth_date=f"{today.year - 11}-05-10")
+    assert kid.status_code == 201, kid.text
 
 
 def test_open_signup_does_not_create_teacher_or_school_staff(api):

@@ -8,6 +8,7 @@ export interface SignupData {
   name: string;
   email: string;
   password: string;
+  birth_date: string;
   grade?: number;
   guardian_email?: string;
 }

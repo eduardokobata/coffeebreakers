@@ -27,6 +27,7 @@ class StudentIn(BaseModel):
     password: str
     grade: int | None = None
     guardian_email: str
+    birth_date: str | None = None
 
 
 @router.get("/alunos")
@@ -44,7 +45,7 @@ def register_student(body: StudentIn, user: User = Depends(teacher_only), db: Se
     """
     profile = accounts.create_student(db, name=body.name, email=body.email, password=body.password,
                                       grade=body.grade, guardian_email=body.guardian_email,
-                                      school_id=user.school_id)
+                                      birth_date=body.birth_date, school_id=user.school_id)
     return student_summary(db, profile)
 
 

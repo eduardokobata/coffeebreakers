@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 
-from sqlalchemy import ForeignKey, Integer, String
+from sqlalchemy import Date, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -38,6 +38,8 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), index=True)
     password_hash: Mapped[str] = mapped_column(String(200))
     school_id: Mapped[str | None] = mapped_column(ForeignKey("schools.id"), nullable=True)
+    # Informada no cadastro e nunca editada. Nula só em contas anteriores à regra.
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     student_profile: Mapped["StudentProfile | None"] = relationship(

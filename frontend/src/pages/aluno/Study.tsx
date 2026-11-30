@@ -144,7 +144,11 @@ export default function Study() {
           {!result ? (
             <QuestionCard question={activity.question!} disabled={busy} onSubmit={submit} />
           ) : (
-            <Feedback result={result} onNext={() => load(keepFocus && !result.diagnosis)} />
+            <Feedback
+              result={result}
+              onNext={() => load(keepFocus && !result.diagnosis)}
+              tutor={{ questionId: activity.question!.id, nodeId: activity.node?.id }}
+            />
           )}
         </div>
       </Card>

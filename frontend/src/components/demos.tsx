@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { motionReduced } from "../preferences";
 import { ChispaIcon, MarcoAvatar } from "./Marco";
 import { BarFill } from "./ui";
 
@@ -11,22 +12,39 @@ import { BarFill } from "./ui";
 
 type Side = "in" | "out";
 
-/** Balão de conversa. "in" = quem recebe (Marco), "out" = quem envia (aluno, no WhatsApp). */
-function Bubble({ side, children, tone = "chat" }: { side: Side; children: ReactNode; tone?: "chat" | "app" }) {
-  const base = "max-w-[86%] rounded-2xl px-3.5 py-2.5 text-[0.875rem] leading-snug shadow-card";
+/**
+ * Balão de conversa. "in" = quem recebe (Marco), "out" = quem envia (aluno, no WhatsApp).
+ * `hidden`: o balão ainda não chegou na conversa animada; guarda o espaço para a cena não pular.
+ */
+function Bubble({ side, children, tone = "chat", hidden = false, enter = false }: { side: Side; children: ReactNode; tone?: "chat" | "app"; hidden?: boolean; enter?: boolean }) {
+  const base = `max-w-[86%] rounded-2xl px-3.5 py-2.5 text-[0.875rem] leading-snug shadow-card ${hidden ? "invisible" : ""}`;
   if (side === "out") {
     return (
-      <div className={`${base} self-end rounded-br-md bg-[#D9FDD3] text-[#111B21] dark:bg-[#144D37] dark:text-[#E9EDEF]`}>{children}</div>
+      <div className={`${base} ${enter && !hidden ? "m-bubble-me" : ""} self-end rounded-br-md bg-[#D9FDD3] text-[#111B21] dark:bg-[#144D37] dark:text-[#E9EDEF]`}>
+        {children}
+      </div>
     );
   }
   return (
-    <div className={`${base} self-start rounded-bl-md ${tone === "chat" ? "bg-surface text-ink" : "bg-primary-soft text-ink"}`}>
+    <div className={`${base} ${enter && !hidden ? "m-bubble-them" : ""} self-start rounded-bl-md ${tone === "chat" ? "bg-surface text-ink" : "bg-primary-soft text-ink"}`}>
       {children}
     </div>
   );
 }
 
-function SceneFrame({ title, subtitle, avatar, children }: { title: string; subtitle?: string; avatar: ReactNode; children: ReactNode }) {
+function SceneFrame({
+  title,
+  subtitle,
+  avatar,
+  children,
+  footer,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  avatar: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
   return (
     <figure className="overflow-hidden rounded-[1.75rem] bg-raised p-4 shadow-lift sm:p-5" aria-hidden>
       <div className="mb-4 flex items-center gap-3">
@@ -37,6 +55,7 @@ function SceneFrame({ title, subtitle, avatar, children }: { title: string; subt
         </div>
       </div>
       <div className="flex flex-col gap-2">{children}</div>
+      {footer}
     </figure>
   );
 }
@@ -54,25 +73,147 @@ const Options = ({ items }: { items: string[] }) => (
   </p>
 );
 
-/** 1. Estudo pelo WhatsApp: questão, erro com a correção, próxima questão e acerto. */
-export function WhatsAppScene() {
-  return (
-    <SceneFrame title="Marco" subtitle="WhatsApp" avatar={<MarcoBot />}>
-      <Bubble side="out">COMEÇAR</Bubble>
-      <Bubble side="in">
+/* A conversa da cena do WhatsApp: sempre a mesma, animada ou parada. */
+const CHAT: { side: Side; body: ReactNode }[] = [
+  { side: "out", body: "COMEÇAR" },
+  {
+    side: "in",
+    body: (
+      <>
         <p>Quanto é 1/5 + 2/5?</p>
         <Options items={["3/5", "3/10", "2/5", "1/5"]} />
         <p className="mt-1.5">Responda A, B, C ou D.</p>
-      </Bubble>
-      <Bubble side="out">B</Bubble>
-      <Bubble side="in">
+      </>
+    ),
+  },
+  { side: "out", body: "B" },
+  {
+    side: "in",
+    body: (
+      <>
         <p>❌ A resposta correta era: 3/5.</p>
         <p className="mt-2">Quanto é 3/4 − 1/4?</p>
         <Options items={["1/2", "2/8", "1/4", "4/4"]} />
-      </Bubble>
-      <Bubble side="out">A</Bubble>
-      <Bubble side="in">✅ Acertou!</Bubble>
+      </>
+    ),
+  },
+  { side: "out", body: "A" },
+  { side: "in", body: "✅ Acertou!" },
+];
+
+/* Roteiro da animação em passos curtos: o aluno digita e envia, o Marco "digita" e responde. */
+interface ChatState {
+  shown: number; // balões já na conversa
+  draft: string; // texto no campo de mensagem
+  typing: boolean; // o Marco está digitando
+}
+type Step = { wait: number; to: Partial<ChatState> };
+
+const FINAL: ChatState = { shown: CHAT.length, draft: "", typing: false };
+const START: ChatState = { shown: 0, draft: "", typing: false };
+
+function buildScript(): Step[] {
+  const steps: Step[] = [];
+  const student = (text: string, pause: number, index: number) => {
+    [...text].forEach((_, i) => steps.push({ wait: i === 0 ? pause : 90, to: { draft: text.slice(0, i + 1) } }));
+    steps.push({ wait: 380, to: { shown: index + 1, draft: "" } }); // enviar
+  };
+  const marco = (think: number, index: number) => {
+    steps.push({ wait: 450, to: { typing: true } });
+    steps.push({ wait: think, to: { shown: index + 1, typing: false } });
+  };
+  student("COMEÇAR", 900, 0);
+  marco(1100, 1);
+  student("B", 1600, 2); // o aluno pensa e erra
+  marco(1300, 3); // correção e outra questão escolhida pelo Marco
+  student("A", 2000, 4);
+  marco(800, 5);
+  return steps;
+}
+
+/**
+ * 1. Estudo pelo WhatsApp: questão, erro com a correção, próxima questão e acerto.
+ * `animated`: a conversa acontece aos poucos (tela de acesso). Roda uma vez, com Pausar/Ver de novo;
+ * sob movimento reduzido, mostra a conversa inteira parada.
+ */
+export function WhatsAppScene({ animated = false }: { animated?: boolean }) {
+  const script = useMemo(buildScript, []);
+  const [live] = useState(() => animated && !motionReduced());
+  const [state, setState] = useState<ChatState>(live ? START : FINAL);
+  const [pos, setPos] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const done = !live || pos >= script.length;
+  // o botão de enviar responde só às mensagens do aluno
+  const sent = CHAT.slice(0, state.shown).filter((m) => m.side === "out").length;
+
+  useEffect(() => {
+    if (!live || paused || pos >= script.length) return;
+    const step = script[pos];
+    const id = window.setTimeout(() => {
+      setState((s) => ({ ...s, ...step.to }));
+      setPos((p) => p + 1);
+    }, step.wait);
+    return () => window.clearTimeout(id);
+  }, [live, paused, pos, script]);
+
+  const replay = () => {
+    setState(START);
+    setPos(0);
+    setPaused(false);
+  };
+
+  const scene = (
+    <SceneFrame
+      title="Marco"
+      subtitle={state.typing ? <span className="font-medium text-[#1DA851] dark:text-[#25D366]">digitando…</span> : "WhatsApp"}
+      avatar={<MarcoBot />}
+      footer={
+        live && (
+          <div className="mt-4 flex items-center gap-2">
+            <div className="flex h-10 min-w-0 flex-1 items-center rounded-full bg-surface px-4 text-[0.875rem] shadow-card">
+              {state.draft ? (
+                <span className="text-ink">
+                  {state.draft}
+                  <span className="ml-px inline-block h-4 w-px translate-y-0.5 animate-pulse bg-ink" />
+                </span>
+              ) : (
+                <span className="text-ink-muted">Mensagem</span>
+              )}
+            </div>
+            <span
+              key={sent}
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1DA851] text-white shadow-card ${sent ? "m-settle" : ""}`}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" />
+              </svg>
+            </span>
+          </div>
+        )
+      }
+    >
+      {CHAT.map((m, i) => (
+        <Bubble key={i} side={m.side} hidden={i >= state.shown} enter={live}>
+          {m.body}
+        </Bubble>
+      ))}
     </SceneFrame>
+  );
+
+  if (!live) return scene;
+  return (
+    <div>
+      {scene}
+      <div className="mt-2 flex justify-end">
+        <button
+          type="button"
+          onClick={done ? replay : () => setPaused((p) => !p)}
+          className="m-press rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:bg-raised hover:text-ink"
+        >
+          {done ? "Ver a conversa de novo" : paused ? "Continuar a conversa" : "Pausar a conversa"}
+        </button>
+      </div>
+    </div>
   );
 }
 

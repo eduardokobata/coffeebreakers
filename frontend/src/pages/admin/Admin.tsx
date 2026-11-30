@@ -3,9 +3,9 @@ import { useMemo, useState, type FormEvent } from "react";
 import { api, ApiError } from "../../api";
 import { IconPlus, IconX } from "../../components/icons";
 import { AvatarStack, StudentAvatar } from "../../components/Marco";
-import { Badge, Button, ErrorBox, PageHeader, SelectField, Spinner, Tabs, TextField } from "../../components/ui";
+import { Badge, Button, ErrorBox, PageHeader, SelectField, Spinner, TabPanel, Tabs, TextField } from "../../components/ui";
 import { useApi } from "../../hooks";
-import { checkEmail, checkName, checkNewPassword, FIELD_BY_CODE, formErrorMessage, GRADES } from "../../lib/forms";
+import { checkBirthDate, checkEmail, checkName, checkNewPassword, FIELD_BY_CODE, formErrorMessage, GRADES, todayIso } from "../../lib/forms";
 import type { SchoolClassInfo, SchoolStudent, User } from "../../types";
 import { EngagementPanel } from "../professor/Review";
 
@@ -69,6 +69,7 @@ export function AdminHome() {
 
       <Tabs label="Gestão da escola" tabs={tabs} value={tab} onChange={setTab} />
 
+      <TabPanel id={tab}>
       {tab === "turmas" &&
         (classes.loading ? (
           <Spinner />
@@ -97,6 +98,7 @@ export function AdminHome() {
         <TeachersTab teachers={teachers.data ?? []} classes={classes.data ?? []} onCreated={(t) => teachers.setData([...(teachers.data ?? []), t])} />
       )}
       {tab === "acompanhamento" && <EngagementPanel />}
+      </TabPanel>
     </div>
   );
 }
@@ -479,7 +481,7 @@ function StudentsTab({ students, classes, onChanged }: { students: SchoolStudent
 /* ---------- Professores ---------- */
 
 function TeachersTab({ teachers, classes, onCreated }: { teachers: User[]; classes: SchoolClassInfo[]; onCreated: (t: User) => void }) {
-  const [values, setValues] = useState({ name: "", email: "", password: "" });
+  const [values, setValues] = useState({ name: "", birth_date: "", email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -487,7 +489,12 @@ function TeachersTab({ teachers, classes, onCreated }: { teachers: User[]; class
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const next = { name: checkName(values.name), email: checkEmail(values.email), password: checkNewPassword(values.password) };
+    const next = {
+      name: checkName(values.name),
+      birth_date: checkBirthDate(values.birth_date, true, "A conta de professor é só para maiores de 18 anos."),
+      email: checkEmail(values.email),
+      password: checkNewPassword(values.password),
+    };
     setErrors(next);
     setCreated(null);
     if (Object.values(next).some(Boolean)) return;
@@ -497,7 +504,7 @@ function TeachersTab({ teachers, classes, onCreated }: { teachers: User[]; class
       const t = await api<User>("/api/admin/professores", { method: "POST", body: values });
       onCreated(t);
       setCreated(t.name);
-      setValues({ name: "", email: "", password: "" });
+      setValues({ name: "", birth_date: "", email: "", password: "" });
     } catch (err) {
       const field = err instanceof ApiError ? FIELD_BY_CODE[err.code] : undefined;
       if (field && err instanceof ApiError) setErrors({ [field]: err.message });
@@ -526,6 +533,17 @@ function TeachersTab({ teachers, classes, onCreated }: { teachers: User[]; class
       <form noValidate onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
         <h2 className="text-lg font-semibold text-ink">Cadastrar professor</h2>
         <TextField id="pf-nome" label="Nome completo" value={values.name} onChange={(v) => setValues({ ...values, name: v })} error={errors.name} />
+        <TextField
+          id="pf-nascimento"
+          label="Data de nascimento"
+          type="date"
+          value={values.birth_date}
+          onChange={(v) => setValues({ ...values, birth_date: v })}
+          error={errors.birth_date}
+          max={todayIso()}
+          required
+          hint="Professor precisa ter 18 anos ou mais."
+        />
         <TextField
           id="pf-email"
           label="E-mail"

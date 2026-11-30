@@ -7,14 +7,14 @@ import { WhatsAppScene } from "../components/demos";
 import { PublicLayout } from "../components/PublicLayout";
 import { Button, ErrorBox, SelectField, TextField } from "../components/ui";
 import { useApi } from "../hooks";
-import { checkEmail, checkName, checkNewPassword, FIELD_BY_CODE, formErrorMessage, gradeOptions } from "../lib/forms";
+import { checkBirthDate, checkEmail, checkName, checkNewPassword, FIELD_BY_CODE, formErrorMessage, gradeOptions, todayIso } from "../lib/forms";
 import type { DemoAccount, Role } from "../types";
 
 type Mode = "entrar" | "cadastro";
 
 /** Atraso da entrada em sequência (index.css, .m-rise). */
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
-type Field = "name" | "email" | "password" | "grade" | "guardian_email";
+type Field = "name" | "birth_date" | "email" | "password" | "grade" | "guardian_email";
 type Values = Record<Field, string>;
 type Errors = Partial<Record<Field, string>>;
 
@@ -46,7 +46,7 @@ const ROLES: { id: Role; label: string; about: string; signup: boolean }[] = [
   },
 ];
 
-const EMPTY: Values = { name: "", email: "", password: "", grade: "", guardian_email: "" };
+const EMPTY: Values = { name: "", birth_date: "", email: "", password: "", grade: "", guardian_email: "" };
 
 function roleFrom(value: string | null): Role {
   return ROLES.some((r) => r.id === value) ? (value as Role) : "aluno";
@@ -63,6 +63,10 @@ function validate(mode: Mode, role: Role, v: Values): Errors {
     return errors;
   }
   set("name", checkName(v.name));
+  set(
+    "birth_date",
+    checkBirthDate(v.birth_date, role !== "aluno", "É preciso ter 18 anos ou mais para ser responsável. Se você é estudante, escolha Aluno."),
+  );
   set("email", checkEmail(v.email, "Informe seu e-mail."));
   if (role === "aluno") {
     if (!v.grade) errors.grade = "Escolha o seu ano.";
@@ -157,6 +161,7 @@ export default function Login({ mode: routeMode }: { mode: Mode }) {
               name: values.name,
               email: values.email,
               password: values.password,
+              birth_date: values.birth_date,
               ...(role === "aluno" ? { grade: Number(values.grade), guardian_email: values.guardian_email } : {}),
             })
           : await login(values.email, values.password, role);
@@ -211,7 +216,7 @@ export default function Login({ mode: routeMode }: { mode: Mode }) {
             Matemática e Língua Portuguesa do 1º ao 9º ano, com estudo pelo aplicativo ou pelo WhatsApp e acompanhamento da família e da escola.
           </p>
           <div className="m-rise mt-12 hidden max-w-md lg:block" style={delay(220)}>
-            <WhatsAppScene />
+            <WhatsAppScene animated />
           </div>
         </div>
 
@@ -270,7 +275,21 @@ export default function Login({ mode: routeMode }: { mode: Mode }) {
           )}
           <form key={`${mode}-${role}`} className="mt-5 space-y-4" noValidate onSubmit={onSubmit}>
             {mode === "cadastro" && (
-              <TextField id="acesso-name" label="Nome completo" value={values.name} onChange={update("name")} error={errorFor("name")} autoComplete="name" />
+              <>
+                <TextField id="acesso-name" label="Nome completo" value={values.name} onChange={update("name")} error={errorFor("name")} autoComplete="name" />
+                <TextField
+                  id="acesso-birth_date"
+                  label="Data de nascimento"
+                  type="date"
+                  value={values.birth_date}
+                  onChange={update("birth_date")}
+                  error={errorFor("birth_date")}
+                  max={todayIso()}
+                  required
+                  autoComplete="bday"
+                  hint={role === "aluno" ? "Não dá para mudar depois do cadastro." : "Conta de responsável: 18 anos ou mais. Não dá para mudar depois."}
+                />
+              </>
             )}
             <TextField
               id="acesso-email"
@@ -384,7 +403,7 @@ function QuickAccess({ accounts, busy, onPick }: { accounts: DemoAccount[]; busy
   return (
     <div className="mt-5">
       <h3 className="text-xs font-semibold text-ink-muted">Acesso rápido</h3>
-      <ul className="-mx-2 mt-1.5">
+      <ul className="m-stagger -mx-2 mt-1.5">
         {accounts.map((a) => (
           <li key={a.email}>
             <AccountRow account={a} busy={busy} onPick={onPick} />
@@ -412,7 +431,7 @@ function AccountRow({ account, busy, onPick }: { account: DemoAccount; busy: str
       disabled={Boolean(busy)}
       aria-busy={loading || undefined}
       aria-label={`Entrar como ${account.name}`}
-      className="group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-raised focus-visible:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60"
+      className="m-press group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-raised focus-visible:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-wait disabled:opacity-60"
     >
       <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.8125rem] font-bold ${AVATAR[account.role]}`}>
         {initials(account.name)}

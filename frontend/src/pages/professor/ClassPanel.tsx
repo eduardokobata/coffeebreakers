@@ -5,7 +5,7 @@ import { download } from "../../api";
 import { MasteryHeatmap } from "../../components/Heatmap";
 import { IconChevron } from "../../components/icons";
 import { AvatarStack, StudentAvatar } from "../../components/Marco";
-import { Badge, BarFill, Button, Card, CodeBadge, ErrorBox, PageHeader, Spinner, Tabs } from "../../components/ui";
+import { Badge, BarFill, Button, Card, CodeBadge, ErrorBox, PageHeader, Spinner, TabPanel, Tabs } from "../../components/ui";
 import { pct, useApi } from "../../hooks";
 import type { ClassDashboard, ClassStudentRow } from "../../types";
 
@@ -109,6 +109,7 @@ function GapsSection({ data }: { data: ClassDashboard }) {
         <p className="mt-1 text-sm text-ink-muted">Onde a turma trava, em quantos alunos e por qual base.</p>
       </div>
       <Tabs label="Lacunas" tabs={tabs} value={tab} onChange={setTab} />
+      <TabPanel id={tab}>
 
       {tab === "habilidades" &&
         (data.skills.length === 0 ? (
@@ -219,6 +220,7 @@ function GapsSection({ data }: { data: ClassDashboard }) {
             ))}
           </ul>
         ))}
+      </TabPanel>
     </section>
   );
 }

@@ -114,38 +114,25 @@ export function AvatarPicker({
         </div>
 
         <div className="overflow-y-auto px-5 py-5 sm:px-7">
-          {/* Regras, sempre à vista antes da grade. */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <section className="relative overflow-hidden rounded-2xl bg-accent-soft p-4 pl-5" aria-labelledby="regra-skins">
-              <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-accent" />
-              <h3 id="regra-skins" className="flex items-center gap-1.5 font-semibold text-ink">
-                <ChispaIcon size={18} /> Como ganhar novas skins
-              </h3>
-              <p className="mt-1 text-sm font-semibold text-ink">
-                A única forma de ganhar mais skins é fazendo as tarefas e ganhando mais Chispas.
-              </p>
-              <p className="mt-1 text-sm text-ink-muted">
-                As Chispas vêm de questões respondidas, tarefas de casa, minijogos terminados e habilidades concluídas.
-              </p>
-            </section>
-            <section className="rounded-2xl bg-raised p-4" aria-labelledby="regra-foto">
-              <h3 id="regra-foto" className="flex items-center gap-1.5 font-semibold text-ink">
-                <svg aria-hidden viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="5" y="11" width="14" height="9" rx="2" />
-                  <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-                </svg>
-                Sem fotos próprias
-              </h3>
-              <p className="mt-1 text-sm text-ink-muted">
-                Não é possível enviar foto, usar a câmera nem colar link de imagem. Aqui ninguém precisa mostrar o rosto: quem
-                aparece é o Marcobô.
-              </p>
-            </section>
-          </div>
+          {/* Regra das skins, sempre à vista antes da grade. */}
+          <section className="relative overflow-hidden rounded-2xl bg-accent-soft p-4 pl-5" aria-labelledby="regra-skins">
+            <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-accent" />
+            <h3 id="regra-skins" className="flex items-center gap-1.5 font-semibold text-ink">
+              <ChispaIcon size={18} /> Como ganhar novas skins
+            </h3>
+            <p className="mt-1 text-sm font-semibold text-ink">
+              A única forma de ganhar mais skins é fazendo as tarefas e ganhando mais Chispas.
+            </p>
+            <p className="mt-1 text-sm text-ink-muted">
+              As Chispas vêm de questões respondidas, tarefas de casa, minijogos terminados e habilidades concluídas.
+            </p>
+          </section>
 
           {/* Prévia da escolha. */}
           <div className="mt-5 flex flex-wrap items-center gap-5 rounded-3xl border border-line/70 p-4 sm:p-5">
-            <MarcoAvatar skin={choice.skin} variant={choice.variant} size={104} locked={!chosen?.unlocked} title={avatarName(choice.skin, choice.variant)} />
+            <span key={`${choice.skin}-${choice.variant}`} className="m-avatar-swap m-avatar-live rounded-full">
+              <MarcoAvatar skin={choice.skin} variant={choice.variant} size={104} locked={!chosen?.unlocked} title={avatarName(choice.skin, choice.variant)} />
+            </span>
             <div className="min-w-0 flex-1">
               <div className="text-lg font-semibold text-ink">{avatarName(choice.skin, choice.variant)}</div>
               <p className="mt-0.5 text-sm text-ink-muted">{SKIN_INFO[choice.skin].tagline}</p>

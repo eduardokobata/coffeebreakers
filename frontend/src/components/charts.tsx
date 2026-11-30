@@ -7,7 +7,7 @@ import { MasteryBar } from "./ui";
 /* Cores do radar por tema (o SVG do Recharts não lê variáveis CSS em atributos). */
 const CHART = {
   light: { series: "#2563EB", grid: "#E2E8F0", text: "#475569", dotRing: "#FFFFFF" },
-  dark: { series: "#86AEFF", grid: "#34405C", text: "#A8B3C9", dotRing: "#192030" },
+  dark: { series: "#86AEFF", grid: "#37373C", text: "#A5A5AC", dotRing: "#1C1C1E" },
 };
 
 /** Radar de uma série só (o domínio do aluno por capítulo). O título nomeia a série; sem legenda. */

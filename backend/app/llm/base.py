@@ -51,6 +51,24 @@ class LinkProposal:
     rationale: str
 
 
+@dataclass(frozen=True)
+class TutorContext:
+    """Tudo o que o tutor pode usar: a questão que o aluno errou, a resposta dele e o conteúdo aprovado do nó."""
+
+    node: NodeContext
+    stem: str
+    options: tuple[str, ...] | None
+    expected: str
+    solution: str | None
+    student_response: str | None
+
+
+@dataclass(frozen=True)
+class TutorTurn:
+    role: str  # aluno | tutor
+    text: str
+
+
 class LLMUnavailable(RuntimeError):
     """O provedor não respondeu (rede, limite, recusa). Quem chama usa a alternativa segura."""
 
@@ -77,4 +95,8 @@ class LLMProvider(Protocol):
     def generate_questions(self, node: NodeContext, count: int, difficulty: int | None,
                            examples: list[str]) -> list[QuestionDraft]:
         """Rascunhos de questões para a habilidade (para revisão; nunca vão direto ao aluno)."""
+        ...
+
+    def tutor_reply(self, ctx: TutorContext, history: list[TutorTurn], message: str) -> str:
+        """Resposta do tira-dúvidas pós-erro, ancorada na questão e no conteúdo aprovado (conferida depois)."""
         ...

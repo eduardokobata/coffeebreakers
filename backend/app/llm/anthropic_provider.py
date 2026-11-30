@@ -16,7 +16,7 @@ from typing import Any
 import anthropic
 
 from app.llm import prompts
-from app.llm.base import DraftItem, LinkProposal, LLMUnavailable, NodeContext, QuestionDraft
+from app.llm.base import DraftItem, LinkProposal, LLMUnavailable, NodeContext, QuestionDraft, TutorContext, TutorTurn
 from app.llm.prompts import (
     EXPLANATION_SYSTEM,
     HOMEWORK_SCHEMA,
@@ -102,6 +102,9 @@ class AnthropicProvider:
         data = self._ask_json(QUESTION_SYSTEM, prompts.question_prompt(node, count, difficulty, examples),
                               QUESTIONS_SCHEMA, effort="medium")
         return prompts.parse_question_drafts(data)[:count]
+
+    def tutor_reply(self, ctx: TutorContext, history: list[TutorTurn], message: str) -> str:
+        return self._ask(prompts.TUTOR_SYSTEM, prompts.tutor_prompt(ctx, history, message), effort="low")
 
     # --- OCR com visão -----------------------------------------------------------------
 

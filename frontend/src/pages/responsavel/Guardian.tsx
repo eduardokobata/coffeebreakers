@@ -82,7 +82,7 @@ export function GuardianHome() {
   if (loading) return <Spinner />;
   if (error || !data) return <ErrorBox message={error?.message ?? "Erro"} />;
   return (
-    <div className="space-y-4">
+    <div className="m-stagger space-y-4">
       <h1 className="text-xl font-bold">Meus filhos</h1>
       {data.map((c) => (
         <Card key={c.id}>

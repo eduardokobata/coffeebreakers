@@ -5,7 +5,8 @@ from app.services import access
 
 
 def user_dict(user: User) -> dict:
-    return {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "school_id": user.school_id}
+    return {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "school_id": user.school_id,
+            "birth_date": user.birth_date.isoformat() if user.birth_date else None}
 
 
 def student_summary(db: Session, profile: StudentProfile) -> dict:

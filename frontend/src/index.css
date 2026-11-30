@@ -48,28 +48,28 @@
   }
 
   :root[data-theme="dark"] {
-    /* "Cobalto noturno": camadas de azul-noite em vez de grafite neutro. Cada degrau sobe
-       luminosidade e um pouco de saturação, para separar sem precisar de bordas fortes. */
+    /* Grafite neutro: camadas de cinza quase sem matiz, como um editor ou leitor de verdade.
+       A cor fica nas ações e nos dados; o fundo não compete com elas. */
     --color-primary: 37 99 235; /* o preenchimento segue cobalto: texto branco mantém 5,2:1 */
     --color-primary-hover: 59 111 240;
     --color-primary-strong: 203 221 255;
     --color-primary-ink: 150 186 255; /* #96BAFF: 7,4:1 sobre a superfície */
-    --color-primary-soft: 30 48 92; /* superfície de estudo: cobalto profundo */
+    --color-primary-soft: 30 38 60; /* superfície de estudo: cobalto discreto */
     --color-accent: 249 115 22;
     --color-accent-strong: 251 146 60;
     --color-accent-ink: 254 190 122; /* #FEBE7A */
     --color-accent-soft: 66 38 20; /* superfície de ação: âmbar escuro */
     --color-on-accent: 28 16 6;
-    --color-canvas: 17 22 34; /* #111622 */
-    --color-surface: 25 32 48; /* #192030 */
-    --color-raised: 34 43 63; /* #222B3F */
-    --color-line: 48 59 84; /* #303B54 */
-    --color-ink: 236 240 248; /* branco levemente azulado */
-    --color-ink-muted: 168 179 201; /* #A8B3C9: 7:1 sobre a superfície */
+    --color-canvas: 19 19 20; /* #131314 */
+    --color-surface: 28 28 30; /* #1C1C1E */
+    --color-raised: 39 39 42; /* #27272A */
+    --color-line: 55 55 60; /* #37373C */
+    --color-ink: 236 236 238; /* branco neutro, sem brilho puro */
+    --color-ink-muted: 165 165 172; /* #A5A5AC: 7:1 sobre a superfície */
 
-    /* Elevação: fio de luz no topo + sombra larga e fria. */
-    --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(2 6 18 / 0.4);
-    --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -18px rgb(2 6 18 / 0.75);
+    /* Elevação: fio de luz no topo + sombra preta neutra. */
+    --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 40px -18px rgb(0 0 0 / 0.7);
     color-scheme: dark;
   }
 
@@ -113,8 +113,8 @@
 }
 :root[data-theme="dark"] .page-glow {
   background-image:
-    radial-gradient(900px 460px at 12% -8%, rgb(var(--color-primary) / 0.16), transparent 70%),
-    radial-gradient(700px 380px at 92% -12%, rgb(var(--color-accent) / 0.07), transparent 70%);
+    radial-gradient(900px 460px at 12% -8%, rgb(var(--color-primary) / 0.06), transparent 70%),
+    radial-gradient(700px 380px at 92% -12%, rgb(var(--color-accent) / 0.03), transparent 70%);
 }
 
 /* Papel quadriculado: grade fina de caderno no topo das telas, que some ao descer.
@@ -140,8 +140,8 @@
 }
 :root[data-theme="dark"] .paper::before {
   background-image:
-    linear-gradient(rgb(var(--color-primary) / 0.13) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--color-primary) / 0.13) 1px, transparent 1px);
+    linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
 }
 :root[data-contrast="alto"] .paper::before {
   display: none;
@@ -185,11 +185,6 @@
 }
 :root[data-theme="dark"] .brand-rule::after {
   background: linear-gradient(90deg, transparent, rgb(var(--color-primary) / 0.9) 25%, rgb(var(--color-accent) / 0.8) 60%, transparent);
-}
-
-/* No escuro, cartões ganham um véu cobalto quase imperceptível no topo: profundidade sem cinza chapado. */
-:root[data-theme="dark"] [data-card] {
-  background-image: linear-gradient(180deg, rgb(var(--color-primary) / 0.05), transparent 120px);
 }
 
 /* A logo tem uma variante por tema; a outra fica escondida. */
@@ -358,6 +353,182 @@ a:active > [data-card],
   transform: translateY(0) scale(0.995);
 }
 
+/* ---------- Movimento: microinterações ----------
+   Regras (taste-skill, motion.md): só transform e opacity, curvas sem rebote, nada anima por
+   rolagem, cada entrada acontece uma vez. Tudo repousa sob "menos movimento" (fim do arquivo). */
+
+/* Entrada em sequência dos blocos de uma tela: 60ms entre um e outro, no máximo 8 degraus. */
+.m-stagger > * {
+  animation: m-rise 460ms var(--ease-enter) both;
+}
+.m-stagger > :nth-child(2) { animation-delay: 60ms; }
+.m-stagger > :nth-child(3) { animation-delay: 120ms; }
+.m-stagger > :nth-child(4) { animation-delay: 180ms; }
+.m-stagger > :nth-child(5) { animation-delay: 240ms; }
+.m-stagger > :nth-child(6) { animation-delay: 300ms; }
+.m-stagger > :nth-child(7) { animation-delay: 360ms; }
+.m-stagger > :nth-child(n + 8) { animation-delay: 420ms; }
+
+/* Troca de aba: o painel novo chega com um passo curto (o da aba ativa desliza, ui.tsx Tabs). */
+@keyframes m-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.m-tab-panel {
+  animation: m-tab-in var(--m-panel) var(--ease-enter) both;
+}
+.m-tab-pill {
+  transition: transform 240ms var(--ease-ui);
+}
+
+/* Toque: cartões e peças clicáveis afundam um pouco ao apertar. */
+.m-press {
+  transition: transform var(--m-out) var(--ease-ui);
+}
+.m-press:active {
+  transform: scale(0.97);
+  transition-duration: var(--m-press);
+}
+
+/* Barras: ao subir, um brilho passa uma vez pelo preenchimento (ui.tsx BarFill). */
+@keyframes m-sheen {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+.m-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: m-sheen 900ms var(--ease-ui) var(--m-bar) both;
+  pointer-events: none;
+}
+
+/* Chispas: o selo "+N" chega e a faísca dá um giro curto. */
+@keyframes m-chispa-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes m-spark {
+  from {
+    transform: rotate(-90deg) scale(0.4);
+  }
+  to {
+    transform: none;
+  }
+}
+.m-chispa-gain {
+  animation: m-chispa-in 360ms var(--ease-enter) 120ms both;
+}
+.m-chispa-gain svg {
+  animation: m-spark 520ms var(--ease-enter) 200ms both;
+}
+
+/* Retorno da resposta: acerto chega inteiro; erro dá um empurrãozinho de lado, uma vez. */
+@keyframes m-nudge {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-1.5px); }
+}
+.m-nudge {
+  animation: m-nudge 340ms var(--ease-ui) 80ms both;
+}
+@keyframes m-settle {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.m-settle {
+  animation: m-settle 320ms var(--ease-enter) both;
+}
+
+/* Balões de conversa: crescem a partir do canto de quem fala. */
+@keyframes m-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.m-bubble-me,
+.m-bubble-them {
+  animation: m-bubble 240ms var(--ease-enter) both;
+}
+.m-bubble-me {
+  transform-origin: bottom right;
+}
+.m-bubble-them {
+  transform-origin: bottom left;
+}
+@keyframes m-typing {
+  0%, 60%, 100% { transform: none; opacity: 0.45; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+.m-typing > span {
+  animation: m-typing 1s var(--ease-ui) infinite;
+}
+.m-typing > span:nth-child(3) { animation-delay: 150ms; }
+.m-typing > span:nth-child(4) { animation-delay: 300ms; }
+
+/* Marcobô: ao passar o mouse num botão, link ou peça com ele, o boneco cresce a partir da base
+   (sem abrir vão no círculo) e os olhos piscam uma vez. */
+.m-avatar-head,
+.m-avatar-eyes {
+  transform-box: fill-box;
+}
+.m-avatar-head {
+  transform-origin: 50% 100%;
+  transition: transform 180ms var(--ease-ui);
+}
+.m-avatar-eyes {
+  transform-origin: center;
+}
+@keyframes m-blink {
+  0%, 100% { transform: none; }
+  45%, 55% { transform: scaleY(0.12); }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button, .m-avatar-live):hover .m-avatar-head {
+    transform: scale(1.05);
+  }
+  :is(a, button, .m-avatar-live):hover .m-avatar-eyes {
+    animation: m-blink 260ms var(--ease-ui) 80ms;
+  }
+}
+/* Skin nova escolhida: a prévia chega com um passo de escala. */
+.m-avatar-swap {
+  animation: m-settle 280ms var(--ease-enter) both;
+}
+
 /* ---------- Acessibilidade (Configurações) ---------- */
 
 /* Tamanho do texto: o app usa rem, então tudo acompanha. */
@@ -435,8 +606,28 @@ a:active > [data-card],
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
-:root[data-motion="reduzido"] .m-btn:active,
-:root[data-motion="reduzido"] a:hover > [data-card],
-:root[data-motion="reduzido"] .m-lift:hover {
+:root[data-motion="reduzido"] :is(.m-btn:hover, .m-btn:active, .m-press:active, a:hover > [data-card], .m-lift:hover),
+:root[data-motion="reduzido"] :is(a, button, .m-avatar-live):hover .m-avatar-head {
   transform: none !important;
+}
+/* Sem deslocamento: o apertar e o passar do mouse viram só troca de cor; o brilho e os pontinhos somem. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.m-btn:hover, .m-btn:active, .m-press:active, a:hover > [data-card], .m-lift:hover),
+  :is(a, button, .m-avatar-live):hover .m-avatar-head {
+    transform: none !important;
+  }
+  .m-sheen {
+    display: none;
+  }
+  .m-typing > span {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+:root[data-motion="reduzido"] .m-sheen {
+  display: none;
+}
+:root[data-motion="reduzido"] .m-typing > span {
+  animation: none;
+  opacity: 0.7;
 }

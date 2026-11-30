@@ -1,6 +1,8 @@
 """Contas de exemplo (todas fictícias). Senha de todas: demo123."""
 
+import zlib
 from dataclasses import dataclass
+from datetime import date
 
 DEMO_PASSWORD = "demo123"
 SCHOOL_ID = "escola-demo"
@@ -108,3 +110,16 @@ CLASS_WEAK_NODES = {
     "turma-6a": ("EF06MA07", "EF67LP33"),
     "turma-7b": ("EF06MA10", "EF07LP06"),
 }
+
+
+def demo_birth_date(user_id: str, role: str, grade: int | None = None, today: date | None = None) -> date:
+    """Data de nascimento fictícia e estável por conta: adultos entre 28 e 55 anos; aluno com a idade do ano escolar."""
+    today = today or date.today()
+    h = zlib.crc32(user_id.encode())
+    month, day = 1 + h % 12, 1 + (h // 12) % 28
+    if role == "aluno":
+        # 1º ano ≈ 6 anos; nascido antes de abril completa a idade cedo no ano letivo
+        age = (grade or 6) + 5 + (1 if month > 3 else 0)
+    else:
+        age = 28 + (h // 336) % 28
+    return date(today.year - age, month, day)

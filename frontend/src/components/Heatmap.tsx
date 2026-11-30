@@ -17,7 +17,7 @@ const STEPS = {
     { bg: "#1c5cab", fg: "#ffffff" },
   ],
   dark: [
-    { bg: "#1d2840", fg: "#c7d2e6" },
+    { bg: "#232733", fg: "#c9ccd4" },
     { bg: "#22376a", fg: "#dbe4f5" },
     { bg: "#2a4f9e", fg: "#ffffff" },
     { bg: "#3470d6", fg: "#ffffff" },

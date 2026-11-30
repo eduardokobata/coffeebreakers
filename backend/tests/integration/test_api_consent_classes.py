@@ -75,7 +75,8 @@ def _register_student(api, email, name="Clara Campos", grade=6, guardian="rita@f
     """Quem cadastra aluno é o professor, sempre com o e-mail de um responsável já cadastrado."""
     res = api.client.post(
         "/api/professor/alunos",
-        json={"name": name, "email": email, "password": "segredo1", "grade": grade, "guardian_email": guardian},
+        json={"name": name, "email": email, "password": "segredo1", "grade": grade, "guardian_email": guardian,
+              "birth_date": "2014-08-20"},
         headers=api.login("prof.ana@escola.demo"),
     )
     assert res.status_code == 201, res.text
@@ -94,12 +95,35 @@ def test_teacher_registers_student_linked_to_an_existing_guardian(api):
     waiting = {s["email"] for s in api.client.get("/api/professor/alunos", headers=prof).json()}
     assert "clara@aluno.demo" in waiting  # aguardando a escola alocar numa turma
     body = {"name": "Outra Pessoa", "email": "clara@aluno.demo", "password": "segredo1", "grade": 6,
-            "guardian_email": "rita@familia.demo"}
+            "guardian_email": "rita@familia.demo", "birth_date": "2014-08-20"}
     assert api.client.post("/api/professor/alunos", json=body, headers=prof).status_code == 409
     missing = api.client.post("/api/professor/alunos", headers=prof,
                               json={**body, "email": "nova@aluno.demo", "guardian_email": "ninguem@exemplo.com"})
     assert missing.status_code == 422
     assert missing.json()["detail"]["code"] == "responsavel_nao_encontrado"
+
+
+def test_teacher_must_inform_the_students_birth_date(api):
+    prof = api.login("prof.ana@escola.demo")
+    body = {"name": "Sem Data", "email": "semdata@aluno.demo", "password": "segredo1", "grade": 6,
+            "guardian_email": "rita@familia.demo"}
+    res = api.client.post("/api/professor/alunos", json=body, headers=prof)
+    assert res.status_code == 422 and res.json()["detail"]["code"] == "nascimento_invalido"
+
+
+def test_school_staff_creates_only_adult_teachers(api):
+    from datetime import date
+
+    admin = api.login("admin@escola.demo")
+    body = {"name": "Paulo Reis", "email": "paulo@escola.demo", "password": "segredo1"}
+    missing = api.client.post("/api/admin/professores", json=body, headers=admin)
+    assert missing.status_code == 422 and missing.json()["detail"]["code"] == "nascimento_invalido"
+    teen = api.client.post("/api/admin/professores", json={**body, "birth_date": f"{date.today().year - 16}-01-01"},
+                           headers=admin)
+    assert teen.status_code == 422 and teen.json()["detail"]["code"] == "menor_de_idade"
+    ok = api.client.post("/api/admin/professores", json={**body, "birth_date": "1985-06-30"}, headers=admin)
+    assert ok.status_code == 201, ok.text
+    assert ok.json()["birth_date"] == "1985-06-30"
 
 
 def test_guardian_no_longer_creates_children(api):

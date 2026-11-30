@@ -81,13 +81,18 @@ export default function Trilhas() {
       )}
 
       {ready &&
-        tree.data!.map((ch) => {
+        tree.data!.map((ch, i) => {
           const chMastery = progress.data!.chapters.find((c) => c.id === ch.id)?.mastery ?? 0;
           const chNodes = ch.sections.flatMap((s) => s.nodes);
           const done = chNodes.filter((n) => progress.data!.nodes[n.id]?.state === "concluido").length;
           const isOpen = open[ch.id] ?? true;
           return (
-            <section key={ch.id} aria-labelledby={`cap-${ch.id}`} className="overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card">
+            <section
+              key={ch.id}
+              aria-labelledby={`cap-${ch.id}`}
+              className="m-rise overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card"
+              style={{ "--d": `${120 + Math.min(i, 6) * 60}ms` } as CSSProperties}
+            >
               <button
                 className="flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-raised/60 sm:p-6"
                 onClick={() => setOpen({ ...open, [ch.id]: !isOpen })}

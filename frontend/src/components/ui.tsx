@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import type { NodeState } from "../types";
 
@@ -35,26 +35,44 @@ export function StateChip({ state, small }: { state: NodeState; small?: boolean 
 }
 
 /**
- * Preenchimento de barra que avança ao aparecer (de 0 até o valor) e a cada mudança.
- * Anda por transform (scaleX), nunca por largura; parado sob "menos movimento".
+ * Preenchimento de barra que avança ao aparecer (de `from`, padrão 0, até o valor) e a cada mudança.
+ * Anda por transform (scaleX), nunca por largura. Quando sobe depois de já estar na tela (ou a partir
+ * de `from`), um brilho passa uma vez pelo preenchimento. Parado sob "menos movimento".
  */
-export function BarFill({ value, className = "bg-primary" }: { value: number; className?: string }) {
+export function BarFill({ value, from = 0, className = "bg-primary" }: { value: number; from?: number; className?: string }) {
   const target = Math.max(0, Math.min(1, value));
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(Math.max(0, Math.min(1, from)));
+  const [gain, setGain] = useState(0);
+  const previous = useRef<number | null>(from > 0 ? from : null);
   useEffect(() => {
-    // Um passo depois de montar, para o navegador pintar o zero e animar até o valor.
+    // Um passo depois de montar, para o navegador pintar o ponto de partida e animar até o valor.
     const id = window.setTimeout(() => setShown(target), 30);
+    if (previous.current !== null && target > previous.current + 0.005) setGain((g) => g + 1);
+    previous.current = target;
     return () => window.clearTimeout(id);
   }, [target]);
   return (
     <div className="h-full overflow-hidden rounded-full">
-      <div className={`m-bar h-full w-full rounded-full ${className}`} style={{ transform: `scaleX(${shown})` }} />
+      <div className={`m-bar relative h-full w-full overflow-hidden rounded-full ${className}`} style={{ transform: `scaleX(${shown})` }}>
+        {gain > 0 && <span key={gain} aria-hidden className="m-sheen" />}
+      </div>
     </div>
   );
 }
 
 /** Barra de domínio: preenchimento azul num trilho neutro, com marcas finas em 50% e 80%. */
-export function MasteryBar({ value, thresholds = true, height = 8 }: { value: number; thresholds?: boolean; height?: number }) {
+export function MasteryBar({
+  value,
+  from,
+  thresholds = true,
+  height = 8,
+}: {
+  value: number;
+  /** Valor de antes (ex.: domínio antes da resposta): a barra parte dele. */
+  from?: number;
+  thresholds?: boolean;
+  height?: number;
+}) {
   const width = Math.max(0, Math.min(1, value)) * 100;
   return (
     <div
@@ -66,7 +84,7 @@ export function MasteryBar({ value, thresholds = true, height = 8 }: { value: nu
       aria-valuenow={Math.round(width)}
       aria-label="domínio"
     >
-      <BarFill value={width / 100} />
+      <BarFill value={width / 100} from={from} />
       {thresholds &&
         [50, 80].map((t) => (
           <span
@@ -199,6 +217,9 @@ export function TextField({
   placeholder,
   trailing,
   autoFocus,
+  min,
+  max,
+  required,
 }: {
   id: string;
   label: string;
@@ -213,6 +234,9 @@ export function TextField({
   placeholder?: string;
   trailing?: ReactNode;
   autoFocus?: boolean;
+  min?: string;
+  max?: string;
+  required?: boolean;
 }) {
   const describedBy = error ? `${id}-erro` : hint ? `${id}-dica` : undefined;
   return (
@@ -231,6 +255,9 @@ export function TextField({
           inputMode={inputMode}
           placeholder={placeholder}
           autoFocus={autoFocus}
+          min={min}
+          max={max}
+          aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={`block w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[0.9375rem] text-ink shadow-sm transition placeholder:text-slate-400 focus:outline-none focus:ring-4 ${
@@ -262,7 +289,16 @@ export function CodeBadge({ code }: { code: string }) {
   return <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.6875rem] text-slate-600">{code}</span>;
 }
 
-/** Abas segmentadas (role=tablist). Os painéis ficam a cargo de quem usa. */
+/** Painel de aba: troca com um passo curto a cada aba (o `id` remonta o painel). */
+export function TabPanel({ id, children, className = "" }: { id: string; children: ReactNode; className?: string }) {
+  return (
+    <div key={id} role="tabpanel" className={`m-tab-panel ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+/** Abas segmentadas (role=tablist). Os painéis ficam a cargo de quem usa (ver TabPanel). */
 export function Tabs<T extends string>({
   tabs,
   value,
@@ -274,8 +310,27 @@ export function Tabs<T extends string>({
   onChange: (id: T) => void;
   label: string;
 }) {
+  // O fundo da aba ativa é uma peça só que desliza até a aba escolhida (transform; a largura troca na hora).
+  const listRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [value, tabs.length]);
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto rounded-xl bg-raised p-1">
+    <div ref={listRef} role="tablist" aria-label={label} className="relative flex gap-1 overflow-x-auto rounded-xl bg-raised p-1">
+      {pill && (
+        <span
+          aria-hidden
+          className="m-tab-pill absolute bottom-1 left-0 top-1 rounded-lg bg-surface shadow-card"
+          style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
+        />
+      )}
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -283,9 +338,9 @@ export function Tabs<T extends string>({
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={`relative flex min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-150 ${
+          className={`m-press relative flex min-w-fit flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-150 ${
             value === t.id
-              ? "m-indicator bg-surface text-ink shadow-card after:absolute after:inset-x-4 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-accent"
+              ? `m-indicator text-ink after:absolute after:inset-x-4 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-accent ${pill ? "" : "bg-surface shadow-card"}`
               : "text-ink-muted hover:text-ink"
           }`}
         >

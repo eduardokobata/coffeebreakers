@@ -30,6 +30,7 @@ class SignupIn(BaseModel):
     name: str
     email: str
     password: str
+    birth_date: str | None = None  # AAAA-MM-DD, obrigatória (validada em services/accounts)
     grade: int | None = None  # aluno
     guardian_email: str | None = None  # aluno: e-mail do responsável já cadastrado
 
@@ -58,11 +59,12 @@ def signup(body: SignupIn, db: Session = Depends(get_db)) -> dict:
         if not body.guardian_email:
             raise invalid(422, "responsavel_invalido", "Informe o e-mail do seu responsável.")
         profile = accounts.create_student(db, name=body.name, email=body.email, password=body.password,
-                                          grade=body.grade, guardian_email=body.guardian_email)
+                                          grade=body.grade, guardian_email=body.guardian_email,
+                                          birth_date=body.birth_date)
         user = profile.user
     else:
         user = accounts.create_user(db, name=body.name, email=body.email, password=body.password,
-                                    role=Role.RESPONSAVEL)
+                                    role=Role.RESPONSAVEL, birth_date=body.birth_date)
     return {"token": create_session(db, user), "user": user_dict(user)}
 
 

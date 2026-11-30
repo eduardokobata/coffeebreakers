@@ -21,7 +21,7 @@ function readChoice(): Choice {
 
 function apply(theme: Theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111622" : "#F8FAFC");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#131314" : "#F8FAFC");
 }
 
 interface ThemeValue {

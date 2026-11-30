@@ -92,17 +92,17 @@
 }
 
 :root[data-theme="dark"] {
-    --pal-slate-50: 17 22 34;
-    --pal-slate-100: 34 43 63;
-    --pal-slate-200: 48 59 84;
-    --pal-slate-300: 69 81 110;
-    --pal-slate-400: 135 146 171;
-    --pal-slate-500: 163 173 195;
-    --pal-slate-600: 183 192 210;
-    --pal-slate-700: 204 211 224;
-    --pal-slate-800: 223 228 237;
-    --pal-slate-900: 239 242 247;
-    --pal-slate-950: 248 249 251;
+    --pal-slate-50: 19 19 20;
+    --pal-slate-100: 39 39 42;
+    --pal-slate-200: 55 55 60;
+    --pal-slate-300: 82 82 89;
+    --pal-slate-400: 143 143 151;
+    --pal-slate-500: 168 168 175;
+    --pal-slate-600: 188 188 194;
+    --pal-slate-700: 208 208 213;
+    --pal-slate-800: 226 226 230;
+    --pal-slate-900: 241 241 243;
+    --pal-slate-950: 249 249 250;
     --pal-green-50: 5 46 22;
     --pal-green-100: 20 83 45;
     --pal-green-200: 22 101 52;

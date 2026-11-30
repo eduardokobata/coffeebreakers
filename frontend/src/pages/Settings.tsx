@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { useAuth } from "../auth";
 import { Button, PageHeader } from "../components/ui";
+import { formatBirthDate } from "../lib/forms";
 import { usePreferences, type FontScale } from "../preferences";
 import { useTheme } from "../theme";
 
@@ -12,12 +13,13 @@ const ROLE_LABEL: Record<string, string> = {
   admin_escola: "Equipe da escola",
 };
 
-/** Quem corrige nome e e-mail, por cargo: a tela só mostra os dados. */
+/** Quem corrige os dados da conta, por cargo: a tela só mostra os dados. */
+const FIXED = "Nome, e-mail e data de nascimento não podem ser alterados por aqui.";
 const WHO_FIXES: Record<string, string> = {
-  aluno: "Nome e e-mail não podem ser alterados por aqui. Para corrigir, fale com seu responsável ou com a escola.",
-  responsavel: "Nome e e-mail não podem ser alterados por aqui.",
-  professor: "Nome e e-mail não podem ser alterados por aqui. Para corrigir, fale com a equipe da escola.",
-  admin_escola: "Nome e e-mail não podem ser alterados por aqui.",
+  aluno: `${FIXED} Para corrigir, fale com seu responsável ou com a escola.`,
+  responsavel: FIXED,
+  professor: `${FIXED} Para corrigir, fale com a equipe da escola.`,
+  admin_escola: FIXED,
 };
 
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
@@ -154,7 +156,10 @@ export default function Settings() {
             <ReadOnlyField id="cfg-nome" label="Nome" value={me.user.name} />
             <ReadOnlyField id="cfg-email" label="E-mail" value={me.user.email} />
           </div>
-          <ReadOnlyField id="cfg-cargo" label="Cargo" value={ROLE_LABEL[me.user.role] ?? me.user.role} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ReadOnlyField id="cfg-nascimento" label="Data de nascimento" value={formatBirthDate(me.user.birth_date)} />
+            <ReadOnlyField id="cfg-cargo" label="Cargo" value={ROLE_LABEL[me.user.role] ?? me.user.role} />
+          </div>
         </Section>
 
         <Section id="aparencia" title="Aparência" description="O botão de tema no topo da tela usa a mesma escolha.">

@@ -5,7 +5,7 @@ Os dois provedores pedem a mesma coisa, com as mesmas regras; só muda o formato
 
 import json
 
-from app.llm.base import DraftItem, LinkProposal, NodeContext, QuestionDraft
+from app.llm.base import DraftItem, LinkProposal, NodeContext, QuestionDraft, TutorContext, TutorTurn
 
 EXPLANATION_SYSTEM = (
     "Você escreve explicações de Matemática e Língua Portuguesa para alunos do Ensino Fundamental II (11 a 14 anos), "
@@ -206,3 +206,45 @@ def link_proposals(data: dict, nodes: list[NodeContext]) -> list[LinkProposal]:
         for p in data.get("proposals", [])
         if p["prerequisite"] in ids and p["dependent"] in ids
     ]
+
+
+# --- tira-dúvidas pós-erro ------------------------------------------------------------
+
+TUTOR_SYSTEM = (
+    "Você é o Marco, o tira-dúvidas de um app de estudo para crianças e adolescentes do Ensino Fundamental "
+    "(6 a 14 anos), em português do Brasil. O aluno acabou de errar a questão descrita abaixo e quer entender o erro. "
+    "Regras: "
+    "(1) tom acolhedor, paciente e claro; frases curtas, palavras simples; errar faz parte de aprender; "
+    "nunca culpe, compare ou ironize o aluno; "
+    "(2) ajude o aluno a entender POR QUE a resposta dele não serve e por que a esperada funciona: mostre o "
+    "raciocínio em passos, faça no máximo uma pergunta de volta para ele pensar; nunca dê só a resposta sem explicar; "
+    "(3) use apenas a questão, a resolução aprovada e o conteúdo de referência recebidos; não invente regras, "
+    "fatos ou fontes; se não souber, diga que é melhor perguntar ao professor; "
+    "(4) contas no formato 'a + b = c', sempre com resultados corretos; "
+    "(5) fale só desta questão e deste conteúdo; se o aluno puxar outro assunto, traga a conversa de volta com "
+    "gentileza; nunca peça nem comente dados pessoais (nome completo, endereço, telefone, escola, fotos), "
+    "não use links e não indique sites; se o aluno contar que está triste, com medo ou em perigo, responda com "
+    "carinho e diga para falar com um adulto de confiança, como a família ou o professor; "
+    "(6) responda em no máximo 5 frases curtas, em texto simples, sem markdown, sem títulos e sem emojis."
+)
+
+
+def tutor_prompt(ctx: TutorContext, history: list[TutorTurn], message: str) -> str:
+    node = ctx.node
+    options = "\n".join(f"- {o}" for o in ctx.options) if ctx.options else "(questão de resposta numérica)"
+    transcript = "\n".join(
+        f"{'Aluno' if t.role == 'aluno' else 'Marco'}: {t.text}" for t in history
+    ) or "(início da conversa)"
+    return (
+        f"Habilidade {node.node_id} ({node.grade}º ano, {node.discipline}): {node.title}\n"
+        f"Conteúdo aprovado (referência): {node.approved_text}\n"
+        f"Exemplo resolvido aprovado: {node.example or '(não há)'}\n\n"
+        f"Questão: {ctx.stem}\n"
+        f"Alternativas:\n{options}\n"
+        f"Resposta do aluno: {ctx.student_response or '(não informada)'}\n"
+        f"Resposta esperada: {ctx.expected}\n"
+        f"Resolução aprovada: {ctx.solution or '(não há)'}\n\n"
+        f"Conversa até agora:\n{transcript}\n\n"
+        f"Nova mensagem do aluno: {message}\n\n"
+        f"Responda como o Marco."
+    )

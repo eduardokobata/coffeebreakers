@@ -1,5 +1,7 @@
 import { pct } from "../hooks";
 import type { AnswerResult, NewBadge } from "../types";
+import { ChispaIcon } from "./Marco";
+import { TutorChat } from "./TutorChat";
 import { Button, MasteryBar } from "./ui";
 
 export function BadgeToasts({ badges }: { badges?: NewBadge[] }) {
@@ -21,20 +23,31 @@ export function BadgeToasts({ badges }: { badges?: NewBadge[] }) {
   );
 }
 
-export function Feedback({ result, onNext, nextLabel = "Próxima" }: { result: AnswerResult; onNext: () => void; nextLabel?: string }) {
+export function Feedback({
+  result,
+  onNext,
+  nextLabel = "Próxima",
+  tutor,
+}: {
+  result: AnswerResult;
+  onNext: () => void;
+  nextLabel?: string;
+  /** Questão respondida: abre o tira-dúvidas com IA quando o aluno erra. */
+  tutor?: { questionId: string; nodeId?: string };
+}) {
   return (
     <div className="space-y-4">
       <div
-        className={`m-rise relative overflow-hidden rounded-2xl p-4 pl-5 ${
-          result.correct ? "bg-green-50 text-green-900" : "bg-amber-50 text-amber-900"
+        className={`relative overflow-hidden rounded-2xl p-4 pl-5 ${
+          result.correct ? "m-settle bg-green-50 text-green-900" : "m-nudge bg-amber-50 text-amber-900"
         }`}
         role="status"
       >
         <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${result.correct ? "bg-green-500" : "bg-amber-500"}`} />
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="text-lg font-semibold">{result.correct ? "✓ Resposta certa" : "Ainda não. Veja a resolução."}</div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold tabular-nums text-accent-on">
-            +{result.xp_gained} {result.xp_gained === 1 ? "Chispa" : "Chispas"}
+          <span className="m-chispa-gain inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold tabular-nums text-accent-on">
+            <ChispaIcon size={13} className="[&>path:first-child]:fill-current" />+{result.xp_gained} {result.xp_gained === 1 ? "Chispa" : "Chispas"}
           </span>
         </div>
         {!result.correct && (
@@ -50,7 +63,9 @@ export function Feedback({ result, onNext, nextLabel = "Próxima" }: { result: A
         ) : null}
       </div>
 
-      <ul className="space-y-2">
+      {!result.correct && tutor && <TutorChat questionId={tutor.questionId} nodeId={tutor.nodeId} />}
+
+      <ul className="m-stagger space-y-2">
         {result.updates.map((u) => (
           <li key={u.node_id}>
             <div className="mb-1 flex justify-between text-xs text-ink-muted">
@@ -59,18 +74,19 @@ export function Feedback({ result, onNext, nextLabel = "Próxima" }: { result: A
                 {pct(u.before)} → {pct(u.after)}
               </span>
             </div>
-            <MasteryBar value={u.after} height={6} />
+            {/* a barra parte do domínio de antes e anda até o novo; se subiu, um brilho passa por ela */}
+            <MasteryBar value={u.after} from={u.before} height={6} />
           </li>
         ))}
       </ul>
 
       {result.completed.map((n) => (
-        <p key={n.id} className="rounded-xl bg-green-50 p-2 text-sm text-green-900">
+        <p key={n.id} className="m-settle rounded-xl bg-green-50 p-2 text-sm text-green-900" style={{ animationDelay: "240ms" }}>
           🏆 Você concluiu <strong>{n.title}</strong>.
         </p>
       ))}
       {result.unlocked.map((n) => (
-        <p key={n.id} className="rounded-xl bg-blue-50 p-2 text-sm text-blue-900">
+        <p key={n.id} className="m-settle rounded-xl bg-blue-50 p-2 text-sm text-blue-900" style={{ animationDelay: "300ms" }}>
           🔓 Nova habilidade liberada: <strong>{n.title}</strong>
         </p>
       ))}

@@ -4,16 +4,17 @@ import { api, ApiError } from "../../api";
 import { StudentAvatar } from "../../components/Marco";
 import { Badge, Button, ErrorBox, PageHeader, SelectField, Spinner, TextField } from "../../components/ui";
 import { useApi } from "../../hooks";
-import { checkEmail, checkName, checkNewPassword, FIELD_BY_CODE, formErrorMessage, gradeOptions } from "../../lib/forms";
+import { checkBirthDate, checkEmail, checkName, checkNewPassword, FIELD_BY_CODE, formErrorMessage, gradeOptions, todayIso } from "../../lib/forms";
 import type { StudentSummary } from "../../types";
 
-type Field = "name" | "email" | "grade" | "guardian_email" | "password";
-const EMPTY = { name: "", email: "", grade: "", guardian_email: "", password: "" };
+type Field = "name" | "birth_date" | "email" | "grade" | "guardian_email" | "password";
+const EMPTY = { name: "", birth_date: "", email: "", grade: "", guardian_email: "", password: "" };
 
 function validate(v: typeof EMPTY): Partial<Record<Field, string>> {
   const errors: Partial<Record<Field, string>> = {};
   const set = (k: Field, m: string | null) => m && (errors[k] = m);
   set("name", checkName(v.name));
+  set("birth_date", checkBirthDate(v.birth_date, false));
   set("email", checkEmail(v.email, "Informe o e-mail de acesso do aluno."));
   if (!v.grade) errors.grade = "Escolha o ano escolar.";
   set("guardian_email", checkEmail(v.guardian_email, "Informe o e-mail do responsável."));
@@ -73,7 +74,20 @@ export function TeacherStudents() {
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         <form noValidate onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
           <h2 className="text-lg font-semibold text-ink">Cadastrar aluno</h2>
-          <TextField id="al-nome" label="Nome completo" value={values.name} onChange={update("name")} error={errorFor("name")} autoComplete="off" />
+          <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
+            <TextField id="al-nome" label="Nome completo" value={values.name} onChange={update("name")} error={errorFor("name")} autoComplete="off" />
+            <TextField
+              id="al-nascimento"
+              label="Data de nascimento"
+              type="date"
+              value={values.birth_date}
+              onChange={update("birth_date")}
+              error={errorFor("birth_date")}
+              max={todayIso()}
+              required
+              autoComplete="off"
+            />
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               id="al-email"

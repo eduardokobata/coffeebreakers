@@ -8,11 +8,22 @@ import { ChispaIcon, StudentAvatar } from "../../components/Marco";
 import { ReportCard } from "../../components/ReportCard";
 import { ReviewStepper } from "../../components/ReviewStepper";
 import { BarFill, Button, Card, ErrorBox, Spinner } from "../../components/ui";
-import { DISCIPLINES, useApi } from "../../hooks";
+import { DISCIPLINES, useApi, useCountUp } from "../../hooks";
 import type { Dashboard, StudentHomework } from "../../types";
 
 /** Entrada em sequência curta ao abrir a tela (index.css, .m-rise). */
 const rise = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+
+/** Número que conta de 0 até o valor ao abrir a tela (na hora, sob movimento reduzido). */
+function CountUp({ value }: { value: number }) {
+  const shown = useCountUp(value, 0, 900);
+  return (
+    <>
+      <span aria-hidden>{shown}</span>
+      <span className="sr-only">{value}</span>
+    </>
+  );
+}
 
 /** Atalho compacto para outra área do aluno (Tarefas, Jogos). */
 function Shortcut({ to, icon, title, detail, accent }: { to: string; icon: ReactNode; title: string; detail: string; accent?: boolean }) {
@@ -85,7 +96,9 @@ export default function Home() {
           <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-white/85 tabular-nums">
             <ChispaIcon size={15} />
             <span>
-              <strong className="font-semibold text-white">{data.student.xp} Chispas</strong> · faltam {lvl.xp_to_next} Chispas para o
+              <strong className="font-semibold text-white">
+                <CountUp value={data.student.xp} /> Chispas
+              </strong> · faltam {lvl.xp_to_next} Chispas para o
               nível {lvl.level + 1}
             </span>
           </p>
