@@ -1,193 +1,183 @@
 <div align="center">
+
   <img src="images/logo1_transparent.png" alt="Logo Marco" width="260" />
 
   <h1>Marco</h1>
   <p><strong>Aprenda no seu ritmo, um marco de cada vez.</strong></p>
   <p>
-    Um companheiro de estudos de <strong>Matemática e Língua Portuguesa</strong> para os anos finais do Ensino Fundamental (6º ao 9º ano), que funciona na web e no WhatsApp, aproxima aluno, família e escola e segue a BNCC.
+    Plataforma de apoio ao ensino de Matemática e Língua Portuguesa no Ensino Fundamental.
+    O Marco conecta alunos, responsáveis, professores e escolas e utiliza a BNCC para
+    organizar os conteúdos e acompanhar a aprendizagem.
   </p>
+
 </div>
 
 ---
 
-## Por que o Marco existe
+## Sobre o Projeto
 
-Todo professor conhece a cena: o aluno erra uma equação do 1º grau, mas o problema real não está ali, e sim nas frações que ficaram mal resolvidas lá no 6º ano. Uma correção comum só diz que a resposta está errada. O Marco tenta descobrir **por que** está errada.
+O Marco acompanha a aprendizagem dos estudantes por habilidade, em vez de olhar apenas para notas ou acertos isolados. Para isso, organiza os conteúdos de Matemática e Língua Portuguesa em uma rede baseada na BNCC e relaciona habilidades que servem de pré-requisito umas para as outras.
 
-Para isso, ele acompanha quanto o aluno domina cada habilidade da BNCC (com *Bayesian Knowledge Tracing*, o BKT) e, quando algo dá errado, **volta pelos pré-requisitos até achar a lacuna de verdade**. Aí monta uma revisão curta só com o que falta e traz o aluno de volta ao ponto onde ele estava. Nada de recomeçar do zero.
+Essa relação é importante porque uma dificuldade nem sempre começa no conteúdo que o aluno está estudando. Um erro em equações do 1º grau, por exemplo, pode estar ligado a uma dificuldade anterior com frações. Quando identifica esse tipo de situação, o Marco verifica os pré-requisitos e pode recomendar uma revisão antes de o estudante continuar.
 
-E como estudar não é só coisa do aluno, o Marco também conversa com quem está em volta. O estudante pode usar o app no navegador ou **mandar mensagem pelo WhatsApp**. Os responsáveis acompanham o progresso numa linguagem sem jargão, os professores enxergam onde a turma está travando e a escola organiza tudo com o consentimento da família em primeiro lugar.
+A ideia é identificar lacunas enquanto ainda podem ser trabalhadas, evitando que dificuldades em conteúdos básicos se acumulem e prejudiquem o aprendizado de assuntos mais avançados.
 
----
-
-## Como o Marco funciona
-
-### O grafo de conhecimento (BNCC)
-
-Por dentro, cada disciplina é uma rede de habilidades. Na tela, essa rede aparece como trilhas em três níveis: **Capítulo (Unidade Temática ou Eixo) → Seção (Objeto de Conhecimento) → Nó (Habilidade BNCC)**.
-
-* **Pré-requisitos que atravessam capítulos:** a BNCC organiza as habilidades por ano e tema, mas não diz o que depende do quê. O Marco liga isso com setas do pré-requisito para o conteúdo seguinte, inclusive entre capítulos diferentes. Um exemplo: *Somar e subtrair frações* (Números) é base para *Resolver equações do 1º grau* (Álgebra), que por sua vez leva ao *Teorema de Pitágoras*.
-* **Um grafo para todos, um caminho para cada um:** todos os alunos partem do mesmo grafo-base, cujos vínculos são uma proposta pedagógica que passa pela validação de educadores. Cada aluno ganha ainda uma **camada pessoal**: se o diagnóstico descobre que frações costumam ser a pedra no sapato *dele*, da próxima vez esse caminho é investigado primeiro.
-* **Domínio e diagnóstico:** cada habilidade tem uma probabilidade de domínio. A partir de `80%` ela conta como concluída e libera as seguintes; abaixo de `50%`, entra em reforço. Quando o aluno erra, o diagnóstico faz algumas perguntas curtas nos pré-requisitos diretos, desce só por onde houver falha (até 6 questões e 3 níveis de profundidade), encontra a lacuna raiz e encaixa uma **seção de revisão** no próprio fluxo de estudo.
-
-### Inteligência artificial com rédea curta
-
-O Marco usa modelos de linguagem (LLMs), mas **nunca para decidir o que o aluno aprende**. Atualizar o domínio, escolher a próxima questão, percorrer o grafo e corrigir respostas são tarefas de código determinístico, que é rápido, previsível e barato.
-
-A IA entra em pontos específicos, sempre com verificação e com um plano B:
-
-* **Explicações em três profundidades** (*curta*, *padrão* e *aprofundada*): cada variante é gerada **uma única vez por habilidade** e reaproveitada por todos os alunos. Antes de aparecer, passa por conferência automática das contas e de ancoragem no material de referência. Se reprovar, o aluno vê a versão aprovada.
-* **Tira-dúvidas depois do erro:** quando o aluno erra uma questão, pode conversar com o Marco sobre *aquela* questão (até 8 perguntas). O modelo só recebe a questão, a resolução aprovada e o conteúdo da habilidade, e a resposta é conferida por código antes de chegar ao aluno.
-* **Relatórios diários:** o código calcula os fatos e a IA só escreve o texto, em três tons: gentil para o aluno, simples para o responsável e com códigos BNCC para o professor. Um validador barra qualquer número que não esteja nos fatos e qualquer linguagem alarmista.
-* **Tarefas do professor por foto ou PDF:** OCR e LLM separam os enunciados e as alternativas, **sem gabarito**. Quem confere e informa a resposta certa é o professor.
-* **Apoio à curadoria:** rascunhos de novas questões e propostas de novos vínculos no grafo. Nada disso chega ao aluno sem a aprovação de um educador.
-* **Rótulos de confiança:** todo conteúdo mostra de onde veio: *Aprovado*, *Gerado por IA e validado por um profissional*, *Gerado por IA, pode conter erros* ou *Conteúdo do professor*. Se a IA falhar ou a verificação recusar, o sistema volta sozinho para a versão aprovada ou para um texto padrão.
+O aluno acessa as atividades pela plataforma web ou pelo **WhatsApp**. Responsáveis, professores e gestores também contam com áreas próprias para acompanhar o progresso e organizar as atividades escolares.
 
 ---
 
-## O que dá para fazer
+## Como o Marco Funciona
 
-### Aluno
-* **Estudo adaptativo:** as questões acompanham o nível atual de cada habilidade e, a cada erro, o Marco investiga as bases (inclusive de capítulos anteriores) e monta uma revisão sob medida.
-* **Nivelamento:** uma avaliação inicial adaptativa, completa ou rápida (10 questões), que espalha as estimativas pelo grafo para ninguém começar do zero nem pular etapas.
-* **Explicações no seu ritmo:** versões curta, padrão e aprofundada, exemplos resolvidos, botão **Ouvir** (narração pela voz do próprio navegador) e um botão **"Isto parece errado"** para sinalizar problemas.
-* **Estudo pelo WhatsApp:** depois de vincular o número com um código de uso único, o aluno faz o nivelamento, responde questões, passa pelas revisões e joga minijogos direto na conversa. É só mandar `COMEÇAR`, `JOGOS`, `PARAR` ou `AJUDA`.
-* **Minijogos:** *Reta numérica*, *Pares de memória*, *Balança equilibrada*, *Chuva de respostas* e *Palavra secreta*. Cada partida é gerada por código e só fica jogável depois de passar por uma autoverificação.
-* **Gamificação:** Chispas (os pontos do Marco), níveis, sequência de dias, conquistas e as skins do Marcobô, o mascote do app.
-* **Tarefas de casa** enviadas pelo professor, com o gabarito revelado só depois da resposta.
+### Grafo de habilidades baseado na BNCC
 
-### Responsável
-* **Consentimento nas suas mãos (LGPD e ECA Digital):** sem a autorização do responsável, o aluno não estuda e não entra em turma. Retirar o consentimento tira a criança das turmas na hora.
-* **Progresso em linguagem simples:** domínio por capítulo, revisões em andamento explicadas sem alarme, relatório diário e exportação em PDF.
-* **WhatsApp com segurança:** o responsável cadastra o número da criança e gera um código temporário; a criança confirma pelo bot com `VINCULAR <código>`.
+A estrutura pedagógica do Marco é organizada em uma rede de habilidades de Matemática e Língua Portuguesa. Na interface, ela aparece em três níveis:
 
-### Professor
-* **Painel da turma:** mapa de calor de alunos × capítulos, lacunas que se repetem na turma e, para cada aluno, o que já concluiu, o que está em reforço e há quanto tempo não estuda.
-* **Tarefas de casa:** criadas no formulário (com pesos por habilidade BNCC) ou enviadas por foto/PDF, com extração automática dos enunciados.
-* **Cadastro de alunos** vinculados a um responsável.
-* **Curadoria:** validar ou rejeitar explicações geradas, aprovar rascunhos de questões, avaliar propostas de novos vínculos e suspender questões sinalizadas.
-* **Relatórios** individuais e da turma, com PDF.
+**Capítulo (Unidade Temática / Eixo) → Seção (Objeto de Conhecimento) → Nó (Habilidade BNCC)**.
 
-### Equipe da escola
-* **Turmas:** criação de turmas do 1º ao 9º ano (até 20 alunos cada), professores responsáveis e alocação de alunos. O sistema bloqueia, com uma mensagem clara, quem ainda não tem autorização do responsável.
-* **Professores e alunos:** cadastro de professores e uma visão de todos os alunos da escola, com filtros como "sem turma" e "sem autorização".
-* **Acompanhamento:** retenção semanal, uso dos recursos e minijogos mais jogados. O próprio painel lembra que popularidade não é o mesmo que aprendizagem.
+O grafo representa as relações entre os conteúdos por meio de alguns mecanismos:
 
-### Para todo mundo
-* **Tema claro e escuro**, que segue o sistema por padrão.
-* **Acessibilidade:** tamanho do texto, leitura facilitada (mais espaço entre letras e linhas), alto contraste e opção de reduzir animações.
-* Páginas públicas de **Sobre nós** e **Perguntas frequentes**.
+- **Relações de pré-requisito:** a BNCC organiza as habilidades por ano e tema, mas nem sempre explicita todas as dependências entre elas. O Marco adiciona ligações direcionadas para indicar quais conhecimentos servem de base para outros. Essas relações também podem conectar capítulos diferentes da mesma disciplina. Por exemplo, somar e subtrair frações pode ser um pré-requisito para resolver equações do 1º grau.
+- **Grafo compartilhado e histórico individual:** todos os alunos partem de uma estrutura comum, cujas relações são revisadas por educadores. O histórico de cada estudante também é considerado: seus acertos e erros ajustam os pesos e a ordem em que os pré-requisitos são investigados.
+- **Estimativa de domínio e diagnóstico:** o sistema utiliza BKT para estimar o domínio de cada habilidade. Uma habilidade é considerada concluída quando a probabilidade de domínio chega a `80%`. Abaixo de `50%`, ela entra em processo de remediação. Quando o aluno erra ou fica abaixo desse limite, o sistema verifica os pré-requisitos diretos em busca de uma dificuldade anterior. Se necessário, inclui uma etapa de revisão antes de retomar o conteúdo.
+
+### Questões e uso de inteligência artificial
+
+As questões dos quizzes são determinísticas e passam por revisão de professores. A seleção das questões e a correção das respostas seguem regras definidas pelo sistema; não são geradas livremente por um modelo de linguagem durante a atividade.
+
+O chatbot com inteligência artificial tem uma função mais restrita: fica disponível durante os quizzes para responder às dúvidas do aluno sobre as questões e os conteúdos envolvidos. Ele é um apoio durante a resolução, não o responsável por criar as atividades ou decidir o percurso de aprendizagem.
+
+Os modelos de linguagem também são usados em outras tarefas específicas:
+
+- **Explicações de conteúdo:** geração de explicações curtas, padrão ou aprofundadas, além de narrações em áudio. Cada versão é gerada uma vez por habilidade e pode ser reutilizada por todos os alunos. Antes de ser disponibilizada, passa por verificações automáticas de cálculos e conferência com materiais de referência.
+- **Apoio à curadoria:** auxílio na classificação inicial de questões e na sugestão de relações entre pré-requisitos. As sugestões precisam ser avaliadas por educadores antes de serem incorporadas à plataforma.
+- **Relatórios pedagógicos:** geração diária de resumos para cada perfil. Os textos variam conforme o público: linguagem mais próxima para o aluno, explicações simples para os responsáveis e referências à BNCC para os professores. Os dados vêm dos cálculos do sistema, e um validador evita a inclusão de números sem respaldo ou de linguagem alarmista.
+- **Digitalização de atividades:** extração de enunciados de fotos e PDFs por meio de OCR e LLM. O professor confere o conteúdo extraído e define o gabarito.
+- **Origem do conteúdo e alternativas de segurança:** a plataforma identifica a procedência dos conteúdos com rótulos como *Aprovado*, *Gerado por IA e validado por um profissional*, *Gerado por IA, pode conter erros* e *Conteúdo do professor*. Se uma verificação ou chamada de API falhar, o Marco utiliza uma versão aprovada ou um modelo de resposta determinístico.
+
+O motor pedagógico não depende de LLMs para estimar domínio, percorrer o grafo, selecionar questões ou corrigir respostas. Essas etapas são executadas por código determinístico.
 
 ---
 
-## Curiosidades
+## Funcionalidades Principais
 
-* 🤖 **Conheça o Marcobô.** O mascote é um robozinho desenhado em SVG, com 8 skins (Clássico, Explorador, Cientista, Astronauta, Karateca, Gamer, Detetive e Músico), cada uma com versão feminina. A única forma de liberar uma skin é juntar Chispas.
-* 🌱 **De semente a floresta.** Cada disciplina tem uma barra de habilidades no estilo RPG, com 10 estágios que vão de *Semente* até *Floresta antiga*.
-* ✨ **Chispas não compram nota.** Elas sobem o nível e liberam skins, mas não mexem no domínio. Só acertar questões faz o domínio subir.
-* 🎮 **Jogo é jogo.** O placar dos minijogos pesa só 20% no domínio, porque reflexo e velocidade não medem aprendizado. Errar dentro do jogo também não abre diagnóstico. No fim, um desafio com uma questão de verdade conta normalmente.
-* 🔤 **Sem colar na Palavra secreta.** A palavra nunca vai para o navegador: cada palpite é conferido no servidor.
-* 🕵️ **Diagnóstico sem cara de prova.** O Marco não reabre um diagnóstico na mesma habilidade em menos de 30 minutos. Quem concluir uma revisão ganha a conquista *Detetive das bases*.
-* 🔥 **Sequência generosa.** A sequência de dias usa o horário de Brasília e só se quebra no fim do dia seguinte, então um dia corrido não apaga semanas de esforço.
-* 📊 **Relatório honesto.** Com menos de 5 respostas, o relatório diz que ainda há poucos dados em vez de inventar uma análise.
-* 🧪 **Histórico simulado de verdade.** As ~1.600 respostas de demonstração foram geradas pelos mesmos serviços que o app usa em produção (nivelamento, BKT, diagnóstico), e não escritas à mão.
-* 🔒 **Privacidade no WhatsApp.** O bot não guarda o texto das mensagens, e os logs nunca registram telefone nem conteúdo.
-* 📚 **Em números:** 41 habilidades BNCC (25 de Matemática e 16 de Português), 54 vínculos de pré-requisito (22 entre capítulos), 167 questões curadas, 39 variações de minijogos aprovadas e mais de 280 testes automatizados.
+### Para o aluno
+
+- **Estudo e revisão por habilidade:** as questões são selecionadas de acordo com a estimativa de domínio. Quando surge uma dificuldade, o sistema verifica os pré-requisitos, inclusive os de capítulos anteriores, e pode montar uma sequência de revisão.
+- **Nivelamento inicial:** avaliação adaptativa, disponível em uma versão completa ou rápida, que estima o domínio das habilidades e atualiza essas estimativas ao longo do grafo.
+- **Explicações em diferentes níveis:** conteúdos em versões curta, padrão ou aprofundada, com exemplos resolvidos e narração por voz no navegador. As explicações também mostram informações sobre sua curadoria e confiabilidade.
+- **Chatbot durante os quizzes:** permite que o aluno tire dúvidas sobre as questões e os conteúdos enquanto resolve as atividades.
+- **Acesso pelo WhatsApp:** permite vincular a conta, fazer o nivelamento, resolver questões, revisar conteúdos e receber desafios diários pelo celular.
+- **Jogos e recursos de gamificação:** atividades com verificação automática, como *Reta Numérica*, *Pares de Memória*, *Balança*, *Chuva de Respostas* e *Palavra Secreta*. O aluno também pode acumular XP, manter uma sequência diária de estudos, conquistar medalhas e desbloquear avatares.
+
+### Para responsáveis
+
+- **Consentimento e privacidade:** gerenciamento das autorizações para o tratamento de dados e para a participação do aluno em turmas escolares, considerando a LGPD e o ECA Digital.
+- **Acompanhamento do desempenho:** consulta ao progresso por capítulo, às revisões em andamento e aos relatórios periódicos. Os dados podem ser exportados em PDF e são apresentados sem depender de termos técnicos.
+- **Vinculação com o WhatsApp:** geração de códigos temporários e de uso único para associar o número do aluno ao bot educativo.
+
+### Para professores
+
+- **Painel da turma:** visualização do domínio por capítulo em um mapa de calor, identificação de dificuldades recorrentes e acompanhamento individual do engajamento.
+- **Criação e digitalização de atividades:** cadastro manual de tarefas, com pesos associados às habilidades da BNCC, ou envio de fotos e PDFs para extração dos enunciados.
+- **Revisão de conteúdo:** análise e aprovação de explicações e sugestões de novas relações entre habilidades.
+
+### Para gestores escolares
+
+- **Organização das turmas:** criação e gerenciamento de turmas, associação de professores e alocação de alunos, respeitando as regras de consentimento e os limites de capacidade.
+- **Relatórios e indicadores:** consulta a dados consolidados de retenção e uso da plataforma, além da exportação de relatórios em PDF com trilha de auditoria.
 
 ---
 
-## Como rodar o projeto
+## Como Rodar o Projeto
 
 ### Pré-requisitos
-* **Docker** com **Docker Compose** (v1.25+ ou v2; o Makefile descobre sozinho qual está instalado).
 
-> Não é preciso instalar Python nem Node.js na máquina: tudo roda em containers.
+- **Docker**
+- **Docker Compose** (v1.25 ou superior, ou v2)
 
-### 1. Subir a aplicação (web, API e banco)
+Não é necessário instalar Python ou Node.js na máquina: os serviços da aplicação são executados em containers.
+
+### 1. Iniciar a aplicação
 
 ```bash
-# 1. Crie o arquivo de ambiente (opcional: os padrões já funcionam com a IA simulada)
+# 1. Crie o arquivo de ambiente (opcional; os valores padrão funcionam em modo local/mock)
 cp .env.example .env
 
-# 2. Suba PostgreSQL, API (FastAPI) e front-end (React/Vite)
+# 2. Inicie o PostgreSQL, a API (FastAPI) e o front-end (React/Vite)
 make up
 ```
 
-Na primeira vez, o banco é preenchido automaticamente com o **seed completo**: grafo BNCC de Matemática e Língua Portuguesa, questões curadas, contas de demonstração e histórico simulado.
+Na primeira execução, o banco é preenchido automaticamente com os dados iniciais (*seed*). Eles incluem o grafo da BNCC para Matemática e Língua Portuguesa, questões revisadas, contas de demonstração e um histórico simulado.
 
-### 2. Acessar
+### 2. Acessar os serviços
 
-* **Aplicação web:** http://localhost:5173
-* **Documentação da API (Swagger):** http://localhost:8000/docs
-* **Health check:** http://localhost:8000/api/health
+- **Aplicação web:** http://localhost:5173
+- **Documentação da API (Swagger):** http://localhost:8000/docs
+- **Verificação de saúde da API:** http://localhost:8000/api/health
 
 ### 3. Comandos úteis
 
 ```bash
-make seed           # Recria o banco com o seed completo (~10 s, inclui histórico simulado)
-make seed-light     # Recria o banco só com grafo, conteúdo e contas (sem histórico)
-make test           # Testes unitários e de integração (SQLite em memória)
-make test-domain    # Só os testes das regras de domínio
-make test-pg        # A mesma suíte contra o PostgreSQL
-make web-build      # Typecheck e build de produção do front-end
-make daily-reports  # Gera o lote diário de relatórios
-make smoke          # Teste ponta a ponta contra a API no ar (rode `make up` antes)
-make logs           # Acompanha os logs da API e do front-end
-make shell          # Abre um terminal no container da API
-make down           # Encerra os containers (inclusive os do WhatsApp)
+make seed           # Recria o banco com todos os dados de demonstração (~10s, incluindo histórico simulado)
+make seed-light     # Recria o banco com grafo, conteúdo e contas, sem histórico
+make test           # Executa os testes unitários e de integração (SQLite)
+make test-pg        # Executa os testes usando PostgreSQL
+make web-build      # Executa o typecheck e gera o build de produção do front-end
+make daily-reports  # Gera o lote diário de relatórios pedagógicos
+make smoke          # Executa um teste ponta a ponta na API em execução
+make down           # Encerra os containers
 ```
 
-### 4. Usar uma IA de verdade (opcional)
+### 4. Habilitar a integração com WhatsApp (opcional)
 
-Por padrão, o Marco usa um provedor **simulado** (`LLM_PROVIDER=mock`), que funciona sem internet e sem custo. Para usar um modelo real, configure no `.env`:
+A integração utiliza a Evolution API.
 
-* **Google Gemini:** `LLM_PROVIDER=gemini` e `GEMINI_API_KEY`.
-* **Anthropic Claude:** `LLM_PROVIDER=anthropic` e `ANTHROPIC_API_KEY`.
+1. Configure `EVOLUTION_API_KEY`, `WHATSAPP_WEBHOOK_SECRET` e `EVOLUTION_INSTANCE` no arquivo `.env`.
+2. Defina as URLs:
 
-O modelo pode ser trocado com `LLM_MODEL`, e o OCR de fotos e PDFs com `OCR_PROVIDER`.
+   ```env
+   EVOLUTION_BASE_URL=http://evolution:8080
+   EVOLUTION_WEBHOOK_URL=http://api:8000/api/whatsapp/webhook/<segredo>
+   ```
 
-### 5. Ligar o WhatsApp (Evolution API, opcional)
+3. Inicie os serviços com suporte ao WhatsApp:
 
-1. No `.env`, configure `EVOLUTION_API_KEY`, `WHATSAPP_WEBHOOK_SECRET` e `EVOLUTION_INSTANCE`.
-2. Defina `EVOLUTION_BASE_URL=http://evolution:8080` e `EVOLUTION_WEBHOOK_URL=http://api:8000/api/whatsapp/webhook/<segredo>`.
-3. Suba os serviços com o WhatsApp:
    ```bash
    make up-whatsapp
    ```
-4. Abra http://localhost:8080/docs, use o header `apikey` para criar a instância e leia o QR Code com um número de teste.
+
+4. Acesse http://localhost:8080/docs usando o header `apikey`. Nessa interface, crie a instância e leia o QR Code com um número de teste.
 
 ---
 
-## Contas de demonstração
+## Contas de Demonstração
 
-Todas usam a senha **`demo123`** e também aparecem como "Acesso rápido" na tela de login:
+As contas abaixo são criadas pelo *seed*. Todas utilizam a senha `demo123`. Também é possível entrar nelas diretamente pela tela de login.
 
-| Perfil | E-mail | O que dá para testar |
+| Perfil | E-mail | Cenário de teste |
 | :--- | :--- | :--- |
-| **Aluno (7º ano)** | `lucas@aluno.demo` | 3 semanas de histórico e uma revisão aberta (frações → equações, entre capítulos) |
-| **Aluna (6º ano)** | `bia@aluno.demo` | Conta nova com consentimento; começa pelo nivelamento |
-| **Aluno (6º ano)** | `pedro@aluno.demo` | Sem consentimento do responsável: acesso bloqueado até a autorização |
-| **Aluno (9º ano)** | `rafa@aluno.demo` | Estuda por conta própria, sem escola |
-| **Responsável** | `maria@familia.demo` | Mãe de Lucas e Bia; vê relatórios e gerencia autorizações |
-| **Responsável** | `joao@familia.demo` | Pai de Pedro; pode dar o consentimento que falta |
-| **Responsável** | `rita@familia.demo` | Mãe de Rafa |
-| **Professora** | `prof.ana@escola.demo` | Turmas 6º A e 7º B com histórico simulado, tarefas, painel de lacunas e curadoria |
-| **Equipe da escola** | `admin@escola.demo` | Turmas, professores, alocação de alunos e acompanhamento |
+| **Aluno (7º ano)** | `lucas@aluno.demo` | Tem três semanas de histórico e uma revisão aberta (frações → equações). |
+| **Aluna (6º ano)** | `bia@aluno.demo` | Conta nova, com consentimento ativo; começa pelo teste de nivelamento. |
+| **Aluno (6º ano)** | `pedro@aluno.demo` | Ainda não tem o consentimento do responsável e, por isso, o acesso está bloqueado. |
+| **Aluno (9º ano)** | `rafa@aluno.demo` | Estuda de forma independente, sem vínculo com uma escola. |
+| **Responsável** | `maria@familia.demo` | Responsável por Lucas e Bia; pode consultar relatórios e gerenciar autorizações. |
+| **Responsável** | `joao@familia.demo` | Responsável por Pedro; pode conceder o consentimento pendente. |
+| **Professora** | `prof.ana@escola.demo` | Gerencia as turmas 6º A e 7º B, as atividades e o painel de dificuldades. |
+| **Gestão escolar** | `admin@escola.demo` | Gerencia turmas, professores e a distribuição dos alunos. |
 
 ---
 
-## Arquitetura e tecnologias
+## Arquitetura e Tecnologias
 
-* **Front-end:** React 18, TypeScript, Vite, Tailwind CSS e Recharts, com layout *mobile-first*.
-* **Back-end:** Python 3.12, FastAPI, SQLAlchemy 2 e Pydantic v2.
-* **Banco de dados:** PostgreSQL 16 (os testes de integração usam SQLite em memória).
-* **Motor pedagógico:** BKT de 4 parâmetros com atualização ponderada para questões de mais de uma habilidade, grafo de habilidades BNCC, seletor adaptativo, diagnóstico de pré-requisitos e validadores de conteúdo e relatórios. As regras ficam em `backend/app/domain/`, sem depender de banco nem de IA.
-* **Integrações opcionais:** Evolution API (WhatsApp) e provedores de LLM (simulado, Google Gemini ou Anthropic Claude), escolhidos por variável de ambiente.
+- **Front-end:** React 18, TypeScript, Vite e Tailwind CSS, com layout responsivo e abordagem *mobile-first*.
+- **Back-end:** Python 3.12, FastAPI, SQLAlchemy 2 e Pydantic v2.
+- **Banco de dados:** PostgreSQL 16.
+- **Motor pedagógico:** implementação determinística de BKT (com quatro parâmetros), grafo de habilidades da BNCC, seleção adaptativa de questões, diagnóstico de pré-requisitos e validadores factuais para conteúdos e relatórios.
+- **Integrações opcionais:** Evolution API para WhatsApp e provedores de LLM (`mock`, Google Gemini ou Anthropic Claude), configurados por variáveis de ambiente.
 
 ---
 
-## Documentação adicional
+## Documentação Adicional
 
-* [Documentação técnica detalhada](README2.md): rotas da API, regras do motor adaptativo, seed, decisões de projeto e limites conhecidos da PoC.
-* [Contrato de produto da experiência no WhatsApp](docs/contrato-produto-whatsapp.md)
-* [Documento de design](docs/docs.pdf)
+- [Contrato de Produto — Experiência WhatsApp](docs/contrato-produto-whatsapp.md)
+- A especificação da arquitetura, as regras do motor adaptativo e as etapas da prova de conceito estão no documento de design (`docs.pdf`) e nos módulos de domínio em `backend/app/domain/`.
