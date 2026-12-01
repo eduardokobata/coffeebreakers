@@ -32,15 +32,15 @@ export function ReportCard({ studentId, compact = false }: { studentId: string; 
   };
 
   return (
-    <Card className={compact ? "bg-sky-50/60" : ""}>
+    <Card tone={compact ? "cobalt" : "plain"} className={compact ? "p-5 sm:p-6" : ""}>
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-semibold text-slate-900">{TITLE[data.audience]}</h2>
-        <span className="text-xs text-slate-500">{new Date(data.day + "T12:00").toLocaleDateString("pt-BR")}</span>
+        <h2 className="font-semibold text-ink">{TITLE[data.audience]}</h2>
+        <span className="text-xs text-ink-muted">{new Date(data.day + "T12:00").toLocaleDateString("pt-BR")}</span>
       </div>
-      <p className="mt-2 whitespace-pre-line leading-relaxed text-slate-800">{data.text}</p>
+      <p className="mt-2 whitespace-pre-line leading-relaxed text-ink">{data.text}</p>
       {!compact && (
         <>
-          <p className="mt-2 text-[0.6875rem] text-slate-500">
+          <p className="mt-2 text-[0.6875rem] text-ink-muted">
             {data.generator_label}. O texto usa apenas os dados registrados no app.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -59,7 +59,7 @@ export function ReportCard({ studentId, compact = false }: { studentId: string; 
               Baixar PDF
             </Button>
           </div>
-          <p className="mt-2 text-[0.6875rem] text-slate-500">
+          <p className="mt-2 text-[0.6875rem] text-ink-muted">
             O PDF leva dados da criança para fora do app: compartilhe só com quem cuida dela.
           </p>
         </>

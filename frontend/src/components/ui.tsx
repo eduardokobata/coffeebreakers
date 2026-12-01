@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { Link } from "react-router-dom";
+
 import type { NodeState } from "../types";
 
 /* Cores de status: sempre acompanhadas de ícone + rótulo (nunca só cor). */
@@ -418,5 +420,20 @@ export function SelectField({
         )
       )}
     </div>
+  );
+}
+
+/** Volta para a tela de cima (lista, trilha), com área de toque confortável. */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="group -ml-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 text-sm font-semibold text-primary-ink hover:bg-raised"
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="transition-transform group-hover:-translate-x-0.5">
+        <path d="m15 6-6 6 6 6" />
+      </svg>
+      {children}
+    </Link>
   );
 }

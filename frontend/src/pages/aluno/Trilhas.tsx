@@ -32,6 +32,60 @@ function StateDot({ state, size = 28 }: { state: NodeState; size?: number }) {
   );
 }
 
+/** Rola até um elemento, sem animar sob "menos movimento". */
+function scrollToEl(el: Element | null | undefined, block: ScrollLogicalPosition = "start") {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduzido";
+  el?.scrollIntoView({ block, behavior: reduce ? "auto" : "smooth" });
+}
+
+/**
+ * Atalhos dos capítulos, presos abaixo do cabeçalho: a trilha é longa e cada capítulo fica a um toque.
+ * No mapa, o primeiro atalho volta para a habilidade em que o aluno parou.
+ */
+function ChapterJump({
+  chapters,
+  showHere,
+  onOpen,
+}: {
+  chapters: { id: string; title: string; mastery: number }[];
+  showHere: boolean;
+  onOpen: (id: string) => void;
+}) {
+  const chip =
+    "m-press flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors";
+  return (
+    <nav aria-label="Capítulos" className="sticky top-16 z-10 -mx-4 bg-canvas/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+        {showHere && (
+          <button
+            type="button"
+            className={`${chip} border-primary/30 bg-primary-soft text-primary-ink hover:border-primary/60`}
+            onClick={() => scrollToEl(document.querySelector('[data-here="true"]'), "center")}
+          >
+            <span aria-hidden>▶</span> Onde parei
+          </button>
+        )}
+        {chapters.map((c, i) => (
+          <button
+            key={c.id}
+            type="button"
+            className={`${chip} border-line/70 bg-surface text-ink hover:border-primary/40`}
+            onClick={() => {
+              onOpen(c.id);
+              // Espera o capítulo abrir (na lista) antes de rolar.
+              window.setTimeout(() => scrollToEl(document.getElementById(`trilha-${c.id}`)), 30);
+            }}
+          >
+            <span className="text-ink-muted tabular-nums">{i + 1}</span>
+            {c.title}
+            <span className="font-semibold tabular-nums text-primary-ink">{pct(c.mastery)}</span>
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 type View = "mapa" | "lista";
 const VIEW_KEY = "trilhas:visao";
 
@@ -174,6 +228,18 @@ export default function Trilhas() {
         </div>
       )}
 
+      {ready && (
+        <ChapterJump
+          chapters={tree.data!.map((ch) => ({
+            id: ch.id,
+            title: ch.title,
+            mastery: progress.data!.chapters.find((c) => c.id === ch.id)?.mastery ?? 0,
+          }))}
+          showHere={view === "mapa"}
+          onOpen={(id) => setOpen((o) => ({ ...o, [id]: true }))}
+        />
+      )}
+
       {ready && view === "mapa" && (
         <TrailMap
           tree={tree.data!}
@@ -194,8 +260,9 @@ export default function Trilhas() {
           return (
             <section
               key={ch.id}
+              id={`trilha-${ch.id}`}
               aria-labelledby={`cap-${ch.id}`}
-              className="m-rise overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card"
+              className="m-rise scroll-mt-36 overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card"
               style={{ "--d": `${120 + Math.min(i, 6) * 60}ms` } as CSSProperties}
             >
               <button

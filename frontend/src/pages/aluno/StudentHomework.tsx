@@ -8,14 +8,29 @@ import { QuestionCard } from "../../components/QuestionCard";
 import { useAuth } from "../../auth";
 import { IconBook, IconChevron } from "../../components/icons";
 import { MarcoAvatar } from "../../components/Marco";
-import { BarFill, Card, ErrorBox, MasteryBar, Spinner } from "../../components/ui";
+import { BackLink, BarFill, Button, Card, ErrorBox, MasteryBar, Spinner } from "../../components/ui";
 import { useApi } from "../../hooks";
 import type { AnswerResult, Dashboard, StudentHomework, StudentHomeworkDetail } from "../../types";
 
+/** Prazo em palavras ("entrega amanhã", "atrasada 2 dias"), com o tom de urgência. */
+function dueInfo(due: string | null): { text: string; urgent: boolean } | null {
+  if (!due) return null;
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const days = Math.round((new Date(due + "T12:00").getTime() - today.getTime()) / 86_400_000);
+  if (days < 0) return { text: days === -1 ? "atrasada 1 dia" : `atrasada ${-days} dias`, urgent: true };
+  if (days === 0) return { text: "entrega hoje", urgent: true };
+  if (days === 1) return { text: "entrega amanhã", urgent: true };
+  if (days <= 6) return { text: `entrega em ${days} dias`, urgent: false };
+  return { text: `entrega ${new Date(due + "T12:00").toLocaleDateString("pt-BR")}`, urgent: false };
+}
+
 function HomeworkRow({ h }: { h: StudentHomework }) {
   const done = h.answered >= h.items;
+  const due = done ? null : dueInfo(h.due_date);
+  const action = done ? "Ver resultado" : h.answered > 0 ? "Continuar" : "Começar";
   return (
-    <Link to={`/aluno/tarefas/${h.id}`} className="group block">
+    <Link to={`/aluno/tarefas/${h.id}`} className="group block rounded-2xl" aria-label={`${action}: ${h.title}`}>
       <Card className="flex items-center gap-4 p-5">
         <span
           aria-hidden
@@ -26,21 +41,36 @@ function HomeworkRow({ h }: { h: StudentHomework }) {
           {done ? "✓" : <IconBook />}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-semibold text-ink">{h.title}</span>
-            <span className="text-sm tabular-nums text-ink-muted">
-              {h.answered} de {h.items}
-            </span>
+            {due && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  due.urgent ? "bg-accent-soft text-accent-ink" : "bg-raised text-ink-muted"
+                }`}
+              >
+                {due.text}
+              </span>
+            )}
           </div>
-          <div className="text-sm text-ink-muted">
-            {h.teacher}
-            {h.due_date && ` · entrega ${new Date(h.due_date + "T12:00").toLocaleDateString("pt-BR")}`}
+          <div className="mt-0.5 text-sm text-ink-muted">
+            {h.teacher} ·{" "}
+            <span className="tabular-nums">
+              {done ? `${h.correct} de ${h.items} acertos` : `${h.answered} de ${h.items} respondidas`}
+            </span>
           </div>
           <div className="mt-2.5 h-1.5 rounded-full bg-raised">
             <BarFill value={h.answered / h.items} className={done ? "bg-green-500" : "bg-accent"} />
           </div>
         </div>
-        <IconChevron size={18} className="shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" />
+        <span
+          className={`m-btn hidden shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold sm:inline-block ${
+            done ? "border border-line text-ink group-hover:bg-raised" : "bg-accent text-accent-on group-hover:brightness-95"
+          }`}
+        >
+          {action}
+        </span>
+        <IconChevron size={18} className="shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5 sm:hidden" />
       </Card>
     </Link>
   );
@@ -148,25 +178,28 @@ export function HomeworkSolve() {
 
   return (
     <div className="space-y-4">
-      <Link to="/aluno/tarefas" className="text-sm text-primary-strong">
-        ← Tarefas
-      </Link>
-      <Card>
+      <BackLink to="/aluno/tarefas">Tarefas</BackLink>
+      <Card className="p-5">
         <div className="flex items-start justify-between gap-2">
-          <h1 className="text-lg font-bold">{data.title}</h1>
+          <h1 className="text-xl font-semibold text-ink">{data.title}</h1>
           <TrustLabel item={{ trust: data.trust, label: data.label }} />
         </div>
-        <p className="text-sm text-slate-600">
+        <p className="mt-1 text-sm text-ink-muted">
           {data.teacher}
           {data.instructions && ` · ${data.instructions}`}
         </p>
-        <div className="mt-2">
-          <MasteryBar value={done.length / data.questions.length} thresholds={false} height={6} />
+        <div className="mt-4 flex items-center gap-3">
+          <div className="flex-1">
+            <MasteryBar value={done.length / data.questions.length} thresholds={false} height={6} />
+          </div>
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">
+            {done.length} de {data.questions.length}
+          </span>
         </div>
       </Card>
       {err && <ErrorBox message={err} />}
       {result ? (
-        <Card>
+        <Card className="p-5 sm:p-7">
           <Feedback
             result={result}
             nextLabel={data.questions.filter((q) => !q.answered).length > 1 ? "Próxima questão" : "Ver resultado"}
@@ -177,9 +210,12 @@ export function HomeworkSolve() {
           />
         </Card>
       ) : pending ? (
-        <Card>
-          <div className="mb-2 text-xs uppercase tracking-wide text-slate-500">
-            Questão {pending.position + 1} de {data.questions.length} · {pending.skills.map((s) => s.title).join(", ")}
+        <Card className="p-5 sm:p-7">
+          <div className="mb-5 text-sm text-ink-muted">
+            <span className="font-semibold text-ink">
+              Questão {pending.position + 1} de {data.questions.length}
+            </span>
+            {pending.skills.length > 0 && ` · ${pending.skills.map((s) => s.title).join(", ")}`}
           </div>
           <QuestionCard
             question={{ id: pending.id, stem: pending.stem, kind: pending.kind, options: pending.options, difficulty: pending.difficulty, source: "Professor(a)", skills: pending.skills.map((s) => ({ node_id: s.node_id, title: s.title ?? "", weight: s.weight })) }}
@@ -189,19 +225,39 @@ export function HomeworkSolve() {
           />
         </Card>
       ) : (
-        <Card>
-          <h2 className="text-lg font-semibold">Tarefa concluída</h2>
-          <p className="text-sm text-slate-600">
-            Você acertou {done.filter((q) => q.correct).length} de {data.questions.length}.
+        <Card className="p-5 sm:p-7">
+          <h2 className="text-xl font-semibold text-ink">Tarefa concluída</h2>
+          <p className="mt-1 text-ink-muted">
+            Você acertou <strong className="tabular-nums text-ink">{done.filter((q) => q.correct).length}</strong> de{" "}
+            {data.questions.length}.
           </p>
-          <ul className="mt-2 space-y-1 text-sm">
+          <ul className="mt-4 space-y-2 text-sm">
             {done.map((q) => (
-              <li key={q.id} className={q.correct ? "text-green-900" : "text-amber-900"}>
-                {q.correct ? "✓" : "✗"} {q.position + 1}. {q.stem} — sua resposta: {q.response}
-                {!q.correct && ` (gabarito: ${q.expected})`}
+              <li
+                key={q.id}
+                className={`flex gap-3 rounded-xl border p-3 ${q.correct ? "border-green-200 bg-green-50/60" : "border-amber-200 bg-amber-50/60"}`}
+              >
+                <span
+                  aria-hidden
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold text-white ${q.correct ? "bg-green-600" : "bg-amber-600"}`}
+                >
+                  {q.correct ? "✓" : "✗"}
+                </span>
+                <span className="min-w-0 text-ink">
+                  <span className="font-medium">
+                    {q.position + 1}. {q.stem}
+                  </span>
+                  <span className="block text-ink-muted">
+                    Sua resposta: {q.response}
+                    {!q.correct && ` · gabarito: ${q.expected}`}
+                  </span>
+                </span>
               </li>
             ))}
           </ul>
+          <Link to="/aluno/tarefas" className="mt-5 inline-block">
+            <Button variant="secondary">Voltar às tarefas</Button>
+          </Link>
         </Card>
       )}
     </div>

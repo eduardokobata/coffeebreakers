@@ -8,6 +8,30 @@ import { BarFill, Button, Card, ErrorBox, MasteryBar, Spinner } from "../../comp
 import { useApi } from "../../hooks";
 import type { Achievements as AchievementsData } from "../../types";
 
+type Badge = AchievementsData["badges"][number];
+
+function BadgeItem({ b }: { b: Badge }) {
+  return (
+    <li className={`flex items-center gap-3 rounded-2xl p-3 ${b.earned ? "bg-accent-soft/60" : "bg-raised/60"}`}>
+      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface text-2xl ${b.earned ? "" : "opacity-60 grayscale"}`} aria-hidden>
+        {b.icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex justify-between gap-2 text-sm">
+          <span className="font-medium text-ink">{b.title}</span>
+          <span className="shrink-0 text-xs tabular-nums text-ink-muted">{b.earned ? "✓ conquistada" : `${b.value}/${b.goal}`}</span>
+        </div>
+        <div className="text-xs text-ink-muted">{b.description}</div>
+        {!b.earned && (
+          <div className="mt-1.5">
+            <MasteryBar value={b.value / b.goal} thresholds={false} height={4} />
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
 export default function Achievements() {
   const { me } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -23,6 +47,8 @@ export default function Achievements() {
   const lvl = data.level;
   const nextSkin = data.skins.find((s) => !s.unlocked && s.id in SKIN_INFO);
   const unlockedCount = data.skins.filter((s) => s.unlocked).length;
+  const earned = data.badges.filter((b) => b.earned);
+  const almost = data.badges.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal);
   const close = () => {
     setPicking(false);
     if (params.get("foto")) {
@@ -95,29 +121,34 @@ export default function Achievements() {
         </Card>
       )}
 
+      {almost.length > 0 && (
+        <Card className="m-rise p-5 sm:p-6">
+          <h2 className="section-mark text-lg font-semibold text-ink">Quase lá</h2>
+          <p className="mb-4 mt-1 text-sm text-ink-muted">As que estão mais perto aparecem primeiro.</p>
+          <ul className="m-stagger grid gap-3 sm:grid-cols-2">
+            {almost.map((b) => (
+              <BadgeItem key={b.id} b={b} />
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card className="m-rise p-5 sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-ink">Conquistas</h2>
-        <ul className="m-stagger grid gap-3 sm:grid-cols-2">
-          {data.badges.map((b) => (
-            <li key={b.id} className={`flex items-center gap-3 rounded-2xl p-3 ${b.earned ? "bg-accent-soft/60" : "bg-raised/60"}`}>
-              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface text-2xl ${b.earned ? "" : "grayscale opacity-60"}`} aria-hidden>
-                {b.icon}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex justify-between gap-2 text-sm">
-                  <span className="font-medium text-ink">{b.title}</span>
-                  <span className="shrink-0 text-xs text-ink-muted">{b.earned ? "✓ conquistada" : `${b.value}/${b.goal}`}</span>
-                </div>
-                <div className="text-xs text-ink-muted">{b.description}</div>
-                {!b.earned && (
-                  <div className="mt-1.5">
-                    <MasteryBar value={b.value / b.goal} thresholds={false} height={4} />
-                  </div>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <h2 className="section-mark text-lg font-semibold text-ink">Conquistadas</h2>
+          <span className="text-sm font-semibold tabular-nums text-ink-muted">
+            {earned.length} de {data.badges.length}
+          </span>
+        </div>
+        {earned.length ? (
+          <ul className="m-stagger grid gap-3 sm:grid-cols-2">
+            {earned.map((b) => (
+              <BadgeItem key={b.id} b={b} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">A primeira vem logo na primeira questão respondida.</p>
+        )}
       </Card>
 
       <p className="flex items-center justify-center gap-1.5 text-xs text-ink-muted">

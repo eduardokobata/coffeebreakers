@@ -11,6 +11,21 @@ export interface NavItem {
   label: string;
   icon: ReactNode;
   end?: boolean;
+  /** Contador ao lado do rótulo (ex.: tarefas pendentes). Some quando é 0. */
+  badge?: number;
+}
+
+/** Bolinha laranja com o número de pendências; o texto lido diz o que é. */
+function NavBadge({ count, label }: { count?: number; label: string }) {
+  if (!count) return null;
+  return (
+    <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[0.6875rem] font-bold leading-none tabular-nums text-accent-on">
+      <span aria-hidden>{count > 9 ? "9+" : count}</span>
+      <span className="sr-only">
+        {count} {count === 1 ? `${label.toLowerCase()} pendente` : `${label.toLowerCase()} pendentes`}
+      </span>
+    </span>
+  );
 }
 
 /**
@@ -21,12 +36,15 @@ export function Shell({
   nav,
   wide,
   glow,
+  status,
   children,
 }: {
   nav?: NavItem[];
   wide?: boolean;
   /** Brilho cobalto/laranja no topo (área do aluno). */
   glow?: boolean;
+  /** Peça curta no cabeçalho, antes do tema e da conta (ex.: Chispas do aluno). */
+  status?: ReactNode;
   children?: ReactNode;
 }) {
   const { me } = useAuth();
@@ -54,7 +72,7 @@ export function Shell({
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `relative flex h-16 items-center px-3 text-sm font-medium transition ${
+                      `relative flex h-16 items-center gap-1.5 px-3 text-sm font-medium transition ${
                         isActive
                           ? "m-indicator text-ink after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent"
                           : "text-ink-muted hover:text-ink"
@@ -62,12 +80,14 @@ export function Shell({
                     }
                   >
                     {item.label}
+                    <NavBadge count={item.badge} label={item.label} />
                   </NavLink>
                 ))}
               </nav>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            {status}
             <ThemeToggle />
             <AccountMenu />
           </div>
@@ -98,7 +118,14 @@ export function Shell({
                   }`
                 }
               >
-                {item.icon}
+                <span className="relative">
+                  {item.icon}
+                  {item.badge ? (
+                    <span className="absolute -right-2.5 -top-1.5">
+                      <NavBadge count={item.badge} label={item.label} />
+                    </span>
+                  ) : null}
+                </span>
                 {item.label}
               </NavLink>
             ))}

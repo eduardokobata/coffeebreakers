@@ -76,63 +76,125 @@ const COVER: Record<string, string> = {
   palavra_secreta: "bg-primary-soft/70",
 };
 
-function GameCard({ g }: { g: GameInfo }) {
-  const body = (
-    <article
-      data-card
-      className={`flex h-full flex-col overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card ${
-        g.available ? "" : "opacity-75"
-      }`}
-    >
-      <div className={`relative h-28 px-6 py-4 ${g.available ? COVER[g.template_id] ?? "bg-primary-soft/70" : "bg-raised"}`}>
-        <div className={`h-full max-w-[9rem] ${g.available ? "" : "grayscale"}`} aria-hidden>
-          {ART[g.template_id]}
-        </div>
-        {g.state && (
-          <span className="absolute right-4 top-4">
-            <StateChip state={g.state} small />
-          </span>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-lg font-semibold leading-snug text-ink">{g.title}</h3>
-        <p className="text-sm font-medium text-primary-ink">{g.mode_label}</p>
-        <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">{g.mechanic}</p>
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/70 pt-4">
-          <span className="min-w-0 truncate text-xs text-ink-muted" title={g.node_title}>
-            {g.plays ? `Jogado ${g.plays}× · ` : ""}
-            {g.node_title}
-          </span>
-          {g.available ? (
-            <span className="m-btn shrink-0 rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-on group-hover:brightness-95">
-              {g.plays ? "Jogar de novo" : "Jogar"}
-            </span>
-          ) : (
-            <span className="shrink-0 text-xs font-medium text-ink-muted">Abre com a habilidade</span>
-          )}
-        </div>
-      </div>
-    </article>
+/** "frações e decimais" → "Frações e decimais". */
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Rótulo do botão de jogar, conforme já jogou ou não. */
+const playLabel = (g: GameInfo) => (g.plays ? "Jogar de novo" : "Jogar");
+
+/** Uma habilidade dentro do cartão do jogo: a linha inteira é o link para a partida. */
+function ModeRow({ g }: { g: GameInfo }) {
+  const inner = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium text-ink">{cap(g.mode_label)}</span>
+        <span className="block truncate text-xs text-ink-muted" title={g.node_title}>
+          {g.plays ? `Jogado ${g.plays}× · ` : ""}
+          {g.node_title}
+        </span>
+      </span>
+      {g.available ? (
+        <span className="m-btn shrink-0 rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-on group-hover:brightness-95">
+          {playLabel(g)}
+        </span>
+      ) : (
+        <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-ink-muted">
+          <span aria-hidden>🔒</span> Abre com a habilidade
+        </span>
+      )}
+    </>
   );
+  const row = "flex min-h-[56px] items-center gap-3 rounded-xl px-3 py-2";
   return g.available ? (
-    <Link to={gamePath(g)} className="group block h-full rounded-3xl" aria-label={`Jogar ${g.title}, ${g.mode_label}`}>
-      {body}
+    <Link
+      to={gamePath(g)}
+      className={`group m-press ${row} transition-colors hover:bg-raised`}
+      aria-label={`${playLabel(g)} ${g.title}: ${g.mode_label}`}
+    >
+      {inner}
     </Link>
   ) : (
-    <div className="h-full" aria-label={`${g.title}, ${g.mode_label}: bloqueado até a habilidade ${g.node_title}`}>
-      {body}
-    </div>
+    <div className={`${row} opacity-75`}>{inner}</div>
   );
 }
+
+/** Um jogo (mecânica) com todas as habilidades que ele treina. */
+function GameCard({ games }: { games: GameInfo[] }) {
+  const g = games[0];
+  const anyOpen = games.some((x) => x.available);
+  return (
+    <article data-card className="flex h-full flex-col overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card">
+      <div className={`flex items-center gap-5 px-5 py-4 ${anyOpen ? COVER[g.template_id] ?? "bg-primary-soft/70" : "bg-raised"}`}>
+        <div className={`h-16 w-28 shrink-0 ${anyOpen ? "" : "grayscale"}`} aria-hidden>
+          {ART[g.template_id]}
+        </div>
+        <div className="min-w-0">
+          <h3 className="text-lg font-semibold leading-snug text-ink">{g.title}</h3>
+          <p className="text-sm text-ink-muted">
+            {games.length === 1 ? "1 habilidade" : `${games.length} habilidades`}
+          </p>
+        </div>
+      </div>
+      <p className="px-5 pt-4 text-sm leading-relaxed text-ink-muted">{g.mechanic}</p>
+      <ul className="mt-2 flex-1 space-y-1 px-2 pb-3">
+        {games.map((x) => (
+          <li key={`${x.mode}-${x.node_id}`}>
+            <ModeRow g={x} />
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+/** Destaque do topo: jogos das habilidades que o aluno está estudando ou precisa revisar. */
+function SuggestedCard({ g }: { g: GameInfo }) {
+  return (
+    <Link to={gamePath(g)} className="group block h-full rounded-3xl" aria-label={`${playLabel(g)} ${g.title}: ${g.mode_label}`}>
+      <article data-card className="flex h-full items-center gap-4 rounded-3xl border border-accent/25 bg-surface p-4 shadow-card">
+        <div className={`grid h-16 w-20 shrink-0 place-items-center rounded-2xl p-2 ${COVER[g.template_id] ?? "bg-primary-soft/70"}`} aria-hidden>
+          {ART[g.template_id]}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold leading-snug text-ink">{g.title}</h3>
+          <p className="truncate text-sm text-primary-ink">{cap(g.mode_label)}</p>
+          {g.state && (
+            <span className="mt-1 inline-block">
+              <StateChip state={g.state} small />
+            </span>
+          )}
+        </div>
+        <span className="m-btn shrink-0 rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-on group-hover:brightness-95">
+          Jogar
+        </span>
+      </article>
+    </Link>
+  );
+}
+
+/** Agrupa as partidas pela mecânica, mantendo a ordem em que cada jogo aparece primeiro. */
+function byTemplate(games: GameInfo[]): GameInfo[][] {
+  const groups = new Map<string, GameInfo[]>();
+  for (const g of games) groups.set(g.template_id, [...(groups.get(g.template_id) ?? []), g]);
+  return [...groups.values()].map((list) =>
+    list.sort((a, b) => Number(Boolean(b.available)) - Number(Boolean(a.available))),
+  );
+}
+
+const SUGGEST_ORDER = ["em_remediacao", "concluido_enfraquecendo", "em_andamento"];
 
 export default function Games() {
   const { data, error, loading } = useApi<GameInfo[]>("/api/minijogos");
   if (loading) return <Spinner />;
   if (error || !data) return <ErrorBox message="Não foi possível carregar os jogos." />;
   const open = data.filter((g) => g.available).length;
+  const suggested = data
+    .filter((g) => g.available && g.state && SUGGEST_ORDER.includes(g.state))
+    .sort((a, b) => SUGGEST_ORDER.indexOf(a.state!) - SUGGEST_ORDER.indexOf(b.state!) || (a.plays ?? 0) - (b.plays ?? 0))
+    .slice(0, 3);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-10">
       <div className="m-rise flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-ink">Jogos</h1>
@@ -153,20 +215,34 @@ export default function Games() {
         </div>
       </div>
 
+      {suggested.length > 0 && (
+        <section aria-labelledby="jogos-agora" className="m-rise" style={{ "--d": "60ms" } as CSSProperties}>
+          <h2 id="jogos-agora" className="section-mark text-lg font-semibold text-ink">
+            Para treinar agora
+          </h2>
+          <p className="mb-4 mt-1 text-sm text-ink-muted">Jogos das habilidades que você está estudando ou precisa revisar.</p>
+          <ul className="grid gap-4 md:grid-cols-3">
+            {suggested.map((g) => (
+              <li key={`${g.template_id}-${g.mode}-${g.node_id}`}>
+                <SuggestedCard g={g} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {DISCIPLINES.map((d, i) => {
-        const games = data
-          .filter((g) => g.discipline === d.id)
-          .sort((a, b) => Number(Boolean(b.available)) - Number(Boolean(a.available)));
-        if (!games.length) return null;
+        const groups = byTemplate(data.filter((g) => g.discipline === d.id));
+        if (!groups.length) return null;
         return (
-          <section key={d.id} aria-labelledby={`jogos-${d.id}`} className="m-rise" style={{ "--d": `${80 + i * 80}ms` } as CSSProperties}>
+          <section key={d.id} aria-labelledby={`jogos-${d.id}`} className="m-rise" style={{ "--d": `${120 + i * 80}ms` } as CSSProperties}>
             <h2 id={`jogos-${d.id}`} className="section-mark mb-4 text-lg font-semibold text-ink">
               {d.title}
             </h2>
-            <ul className="m-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {games.map((g) => (
-                <li key={`${g.template_id}-${g.mode}-${g.node_id}`}>
-                  <GameCard g={g} />
+            <ul className="m-stagger grid gap-4 md:grid-cols-2">
+              {groups.map((list) => (
+                <li key={list[0].template_id}>
+                  <GameCard games={list} />
                 </li>
               ))}
             </ul>

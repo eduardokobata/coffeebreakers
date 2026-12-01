@@ -245,7 +245,7 @@ function ChapterPath({
   const opened = nodeRows.find((r) => r.node.id === openId);
 
   return (
-    <section aria-labelledby={`mapa-${chapter.id}`} className="m-rise" style={{ "--d": `${80 + Math.min(index, 5) * 60}ms` } as CSSProperties}>
+    <section id={`trilha-${chapter.id}`} aria-labelledby={`mapa-${chapter.id}`} className="m-rise scroll-mt-36" style={{ "--d": `${80 + Math.min(index, 5) * 60}ms` } as CSSProperties}>
       <header
         className={`relative overflow-hidden rounded-3xl p-5 shadow-card sm:p-6 ${allDone ? "bg-[#0ca30c] text-white" : "bg-primary text-white"}`}
       >

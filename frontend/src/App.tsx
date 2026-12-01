@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect, useRef, type ReactNode } from "react";
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import { AuthProvider, HOME_BY_ROLE, useAuth } from "./auth";
 import {
@@ -14,6 +14,7 @@ import {
 } from "./components/icons";
 import { Shell } from "./components/Layout";
 import { LimitsWatcher } from "./components/LimitsWatcher";
+import { Chispas } from "./components/Marco";
 import { Card, Spinner } from "./components/ui";
 import Achievements from "./pages/aluno/Achievements";
 import GamePlay from "./pages/aluno/GamePlay";
@@ -37,7 +38,8 @@ import { ContentReview } from "./pages/professor/Review";
 import { TeacherStudents } from "./pages/professor/Students";
 import { PreferencesProvider } from "./preferences";
 import { ThemeProvider } from "./theme";
-import type { Role } from "./types";
+import { useApi } from "./hooks";
+import type { Me, Role, StudentHomework } from "./types";
 
 const STUDENT_NAV = [
   { to: "/aluno", label: "Início", icon: <IconHome />, end: true },
@@ -99,8 +101,42 @@ function StudentArea() {
       </Shell>
     );
   }
+  return <StudentShell />;
+}
+
+/**
+ * Moldura do aluno: as Chispas ficam sempre à vista (levam às Conquistas) e a aba Tarefas mostra
+ * quantas faltam. Os dois números são relidos a cada troca de tela, então refletem o que acabou de acontecer.
+ */
+function StudentShell() {
+  const { pathname } = useLocation();
+  const profile = useApi<Me>("/api/auth/me");
+  const homework = useApi<StudentHomework[]>("/api/aluno/tarefas");
+  const reloadProfile = profile.reload;
+  const reloadHomework = homework.reload;
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    if (lastPath.current === pathname) return; // a primeira leitura já vem do useApi
+    lastPath.current = pathname;
+    reloadProfile();
+    reloadHomework();
+  }, [pathname, reloadProfile, reloadHomework]);
+
+  const pending = (homework.data ?? []).filter((h) => h.answered < h.items).length;
+  const nav = STUDENT_NAV.map((item) => (item.to === "/aluno/tarefas" ? { ...item, badge: pending } : item));
+  const xp = profile.data?.student?.xp;
+  const status =
+    xp === undefined ? null : (
+      <Link
+        to="/aluno/conquistas"
+        aria-label={`${xp} Chispas: ver conquistas`}
+        className="m-btn mr-1 hidden items-center rounded-full border border-accent/30 bg-accent-soft px-3 py-1.5 text-sm font-semibold text-ink hover:border-accent/60 sm:inline-flex"
+      >
+        <Chispas value={xp} />
+      </Link>
+    );
   return (
-    <Shell nav={STUDENT_NAV} wide glow>
+    <Shell nav={nav} wide glow status={status}>
       <LimitsWatcher />
       <Outlet />
     </Shell>

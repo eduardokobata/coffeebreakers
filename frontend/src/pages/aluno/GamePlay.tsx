@@ -10,7 +10,7 @@ import { NumberLineGame } from "../../components/games/NumberLineGame";
 import { RainGame } from "../../components/games/RainGame";
 import { SecretWordGame } from "../../components/games/SecretWordGame";
 import { QuestionCard } from "../../components/QuestionCard";
-import { Button, Card, ErrorBox, Spinner } from "../../components/ui";
+import { BackLink, Button, Card, ErrorBox, Spinner } from "../../components/ui";
 import { pct } from "../../hooks";
 import type { AnswerResult, GameFinish, GameSession } from "../../types";
 
@@ -78,17 +78,18 @@ export default function GamePlay() {
   const pub = session.public as never;
   return (
     <div className="space-y-4">
-      <Card>
+      <BackLink to="/aluno/jogos">Jogos</BackLink>
+      <Card className="p-5">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="text-lg font-bold text-slate-900">{session.title}</h1>
-            <p className="text-xs text-slate-500">
+            <h1 className="text-xl font-semibold text-ink">{session.title}</h1>
+            <p className="text-xs text-ink-muted">
               {session.node_title} · nível {session.level}
             </p>
           </div>
           <TrustLabel item={session} />
         </div>
-        {!finish && <p className="mt-2 text-sm text-slate-700">{session.mechanic}</p>}
+        {!finish && <p className="mt-2 text-sm text-ink-muted">{session.mechanic}</p>}
       </Card>
 
       {!finish && (
@@ -109,11 +110,11 @@ export default function GamePlay() {
             <div className="text-3xl" aria-label={`${Math.round(finish.score * 3)} de 3 estrelas`}>
               {[0, 1, 2].map((i) => (i < Math.round(finish.score * 3) ? "⭐" : "☆")).join(" ")}
             </div>
-            <p className="mt-1 font-semibold text-slate-900">{finish.summary}</p>
-            <p className="text-sm text-slate-600">
+            <p className="mt-1 font-semibold text-ink">{finish.summary}</p>
+            <p className="text-sm text-ink-muted">
               +{finish.xp_gained} Chispas · domínio {pct(finish.update.before)} → {pct(finish.update.after)}
             </p>
-            <p className="mt-1 text-[0.6875rem] text-slate-500">O placar do jogo conta pouco no domínio; o desafio abaixo conta mais.</p>
+            <p className="mt-1 text-xs text-ink-muted">O placar do jogo conta pouco no domínio; o desafio abaixo conta mais.</p>
           </div>
           <div className="mt-3">
             <BadgeToasts badges={finish.new_badges} />
@@ -123,7 +124,7 @@ export default function GamePlay() {
 
       {finish && !challenge && (
         <Card>
-          <h2 className="mb-3 font-semibold text-slate-900">🏁 Desafio final</h2>
+          <h2 className="mb-3 font-semibold text-ink">🏁 Desafio final</h2>
           <QuestionCard question={finish.challenge} disabled={busy} onSubmit={answerChallenge} />
         </Card>
       )}
